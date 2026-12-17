@@ -1,1 +1,152 @@
-/* Page styles (Milestone 3) */
+/* Anything wavy or in the serif is the cook's own: their voice, words and guesses.
+   Anything straight and in the sans is the app's. */
+
+:root {
+  color-scheme: light;
+  --gajar: #c93812;
+  --gajar-pale: #eeb9a8;
+  --haldi: #ffc629;
+  --haldi-pale: #fff3cc;
+  --pista: #39722f;
+  --ink: #2b1510;
+  --ink-soft: #6d544d;
+  --line: #e6dcd9;
+  --sans: "Anek Latin", "Segoe UI", system-ui, sans-serif;
+  --serif: "Tiro Devanagari Hindi", "Nirmala UI", Georgia, serif;
+  --gutter: max(5vw, 18px);
+}
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.5 var(--sans); }
+h1, h2, h3, p, ul, ol, fieldset { margin: 0; padding: 0; border: 0; }
+h1, h2, h3 { line-height: 1.08; font-weight: 800; text-wrap: balance; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+q { font-family: var(--serif); font-style: italic; }
+mark { background: var(--haldi); color: inherit; padding: 0 .3em; border-radius: 3px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.vague { text-decoration: underline wavy var(--gajar) 1.5px; text-underline-offset: .28em; }
+
+/* Recording in */
+
+header { background: var(--gajar); color: #fff; overflow: hidden; }
+
+.intro {
+  max-width: 1200px; margin: auto; padding: 28px var(--gutter) 40px;
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px 64px; align-items: center;
+}
+.brand { font-weight: 800; font-size: 22px; margin-bottom: clamp(20px, 4vw, 48px); }
+h1 { font-size: clamp(34px, 4.6vw, 58px); }
+.promise { margin-top: 18px; font-size: 19px; max-width: 34em; }
+
+.card { background: #fff; color: var(--ink); border-radius: 14px; padding: clamp(20px, 2.6vw, 32px); }
+.card h2 { font-size: 26px; }
+legend { font-weight: 700; padding: 0; }
+#upload label:not(.button) { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+input[type=radio] { width: 20px; height: 20px; margin: 0; accent-color: var(--gajar); }
+
+#drop { margin-top: 14px; padding: 22px; border: 2px dashed var(--gajar-pale); border-radius: 10px; text-align: center; }
+#drop.over { border-color: var(--gajar); background: var(--haldi-pale); }
+#file { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#file:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 3px; }
+#chosen { margin-top: 10px; color: var(--ink-soft); overflow-wrap: anywhere; }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 22px;
+  border: 0; border-radius: 8px; background: var(--haldi); color: var(--ink);
+  font: 700 17px/1.2 var(--sans); text-decoration: none; cursor: pointer;
+}
+.button:hover { background: #ffb800; }
+.button.quiet { background: none; box-shadow: inset 0 0 0 2px var(--line); }
+.button.quiet:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+#start { width: 100%; margin-top: 14px; }
+#done .button { margin: 18px 8px 0 0; }
+.problem { margin-top: 14px; color: var(--gajar); font-weight: 600; }
+
+#stages { margin: 18px 0; }
+#stages li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; min-height: 44px; color: var(--ink-soft); }
+#stages li::before { content: ""; width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--gajar-pale); }
+#stages li.finished::before { background: var(--pista); box-shadow: none; }
+#stages li.current { color: var(--ink); font-weight: 700; }
+#stages li.current::before { background: var(--gajar); box-shadow: none; animation: breathe 1.2s ease-in-out infinite alternate; }
+#stages small { font-size: 14px; font-weight: 400; color: var(--ink-soft); }
+@keyframes breathe { to { transform: scale(.55); } }
+
+.wave-captions { display: flex; justify-content: space-between; align-items: end; gap: 24px; max-width: 1200px; margin: auto; padding: 0 var(--gutter) 14px; font-size: clamp(16px, 2.2vw, 28px); white-space: nowrap; }
+.wave-captions mark { font-weight: 700; color: var(--ink); }
+#wave { display: flex; align-items: flex-end; gap: .45%; height: clamp(90px, 15vw, 190px); }
+#wave i { flex: 1; height: 100%; background: var(--haldi); border-radius: 3px 3px 0 0; transform: scaleY(.1); transform-origin: bottom; transition: transform .6s ease-out; }
+
+/* Recipe out */
+
+main {
+  max-width: 1200px; margin: auto; padding: 48px var(--gutter) 72px;
+  display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 40px 64px; align-items: start;
+}
+.title { grid-column: 1 / -1; }
+.title h2 { font-size: clamp(38px, 5.4vw, 64px); margin: 8px 0 10px; }
+#source, #facts { color: var(--ink-soft); max-width: 44em; }
+main h3 { font-size: 24px; }
+aside { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; }
+
+#ingredients { margin: 12px 0; }
+#ingredients li { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 4px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+#ingredients b { flex: 1 0 auto; max-width: 100%; font-weight: 700; }
+#ingredients q { color: var(--gajar); }
+#ingredients .none { color: var(--ink-soft); }
+#vague-key { font-size: 15px; color: var(--ink-soft); }
+.ask { margin-top: 28px; padding: 20px 22px; border-radius: 10px; background: var(--haldi); }
+.ask li { padding: 10px 0; border-top: 1px solid #0002; }
+.ask li:first-child { margin-top: 12px; }
+
+.steps-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+#view { display: flex; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--line); }
+#view input { position: absolute; opacity: 0; }
+#view span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+#view :checked + span { background: var(--ink); color: #fff; }
+#view :focus-visible + span { outline: 3px solid var(--gajar); outline-offset: 2px; }
+#hint { margin-top: 6px; color: var(--ink-soft); }
+
+#steps { margin-top: 14px; }
+#steps li { display: grid; grid-template-columns: clamp(36px, 5vw, 64px) 1fr; padding: 22px 12px; margin: 0 -12px; border-top: 1px solid var(--line); }
+#steps .n { font-weight: 800; font-size: clamp(30px, 3.6vw, 44px); line-height: .9; color: var(--gajar); }
+#steps .instruction { font-size: clamp(20px, 2vw, 24px); line-height: 1.28; font-weight: 600; }
+#steps .said { display: none; font-size: clamp(20px, 2vw, 24px); line-height: 1.35; color: var(--gajar); }
+#steps .detail { margin-top: 8px; }
+#steps .detail b { color: var(--pista); }
+#steps .note { margin-top: 10px; padding: 8px 12px; border-radius: 6px; background: var(--haldi-pale); }
+
+#steps .has-voice { cursor: pointer; }
+#steps .has-voice:hover { background: #fdf6f3; }
+#steps .playing, #steps .playing:hover { background: var(--haldi-pale); }
+.voice { display: flex; align-items: center; gap: 14px; margin-top: 14px; max-width: 420px; }
+.play { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--gajar); cursor: pointer; display: grid; place-items: center; }
+.play::before { content: ""; width: 16px; height: 18px; background: #fff; clip-path: polygon(12% 0, 100% 50%, 12% 100%); }
+.playing .play::before { clip-path: polygon(0 0, 36% 0, 36% 100%, 64% 100%, 64% 0, 100% 0, 100% 100%, 0 100%); }
+.voice-wave {
+  flex: 1; height: 36px; mask: linear-gradient(#000, #000) center / 100% 4px no-repeat;
+  background: linear-gradient(to right, var(--gajar) calc(var(--played, 0) * 100%), var(--gajar-pale) 0);
+}
+.voice time { font-size: 15px; color: var(--ink-soft); }
+
+/* The cook's words replace the instruction, or join it while the clip plays. */
+#steps[data-view=cook] .said, #steps .playing .said { display: block; }
+#steps[data-view=cook] .has-words .instruction { display: none; }
+#steps:not([data-view=cook]) .playing .said { margin-top: 6px; }
+
+footer { padding: 24px var(--gutter) 40px; border-top: 1px solid var(--line); text-align: center; color: var(--ink-soft); }
+
+@media (max-width: 900px) {
+  .intro, main { grid-template-columns: minmax(0, 1fr); }
+  .brand { margin-bottom: 16px; }
+  main { padding-top: 36px; }
+  aside { position: static; max-height: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

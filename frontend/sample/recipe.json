@@ -1,0 +1,134 @@
+{
+  "source": "Sample from a real recording: Bhat 'n' Bhat making halwa in Kannada (CC BY 3.0). For now, these steps are written by hand from the video's subtitles.",
+  "status": "done",
+  "recipe": {
+    "title": "Dragon fruit halwa",
+    "servings": null,
+    "language_mix": { "kn-IN": 1.0 },
+    "ingredients": [
+      { "name": "Dragon fruit pulp", "spoken_quantity": null, "estimate": "16 kg", "vague": false },
+      { "name": "Ghee", "spoken_quantity": null, "estimate": "1 litre", "vague": false },
+      { "name": "Sugar", "spoken_quantity": null, "estimate": "5 kg", "vague": false },
+      { "name": "Desiccated coconut", "spoken_quantity": null, "estimate": null, "vague": false },
+      { "name": "Roasted cashew nuts", "spoken_quantity": null, "estimate": null, "vague": false },
+      { "name": "Salt", "spoken_quantity": "a little", "estimate": "2 to 3 tsp (estimate)", "vague": true }
+    ],
+    "steps": [
+      {
+        "n": 1,
+        "instruction": "Grind the dragon fruit into a pulp.",
+        "original_words": "",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 92.5,
+        "end_s": 95.2
+      },
+      {
+        "n": 2,
+        "instruction": "Put the pulp on the heat with the ghee and cook it.",
+        "original_words": "",
+        "cue": "the pulp starts to boil",
+        "time_hint": "within 15 minutes",
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 135.9,
+        "end_s": 138.7
+      },
+      {
+        "n": 3,
+        "instruction": "Stir in the desiccated coconut.",
+        "original_words": "",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 150.9,
+        "end_s": 154.0
+      },
+      {
+        "n": 4,
+        "instruction": "Turn the flame to medium and keep cooking.",
+        "original_words": "",
+        "cue": "everything is well mixed",
+        "time_hint": "about 1 hour of cooking so far",
+        "heat": "medium",
+        "vague_notes": [],
+        "start_s": 167.3,
+        "end_s": 170.9
+      },
+      {
+        "n": 5,
+        "instruction": "Add the sugar.",
+        "original_words": "",
+        "cue": "the halwa has a beautiful shine",
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 182.5,
+        "end_s": 187.8
+      },
+      {
+        "n": 6,
+        "instruction": "Add a little salt.",
+        "original_words": "",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": ["“A little” is for 16 kg of pulp. Start with 2 tsp, taste, and add more if it needs it (estimate)."],
+        "start_s": 190.9,
+        "end_s": 192.9
+      },
+      {
+        "n": 7,
+        "instruction": "When the cooking is nearly done, add the roasted cashew nuts.",
+        "original_words": "",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 203.1,
+        "end_s": 206.1
+      },
+      {
+        "n": 8,
+        "instruction": "Move the halwa into a tray lined with butter paper.",
+        "original_words": "",
+        "cue": "it reaches its final consistency",
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 225.0,
+        "end_s": 229.7
+      },
+      {
+        "n": 9,
+        "instruction": "Let it cool well, then cut it into even pieces.",
+        "original_words": "",
+        "cue": "it has cooled completely, which also improves the taste",
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 282.5,
+        "end_s": 286.3
+      }
+    ],
+    "questions_for_cook": [
+      "How much desiccated coconut goes in?",
+      "How many cashew nuts?",
+      "What does the “final consistency” look like in the pan?"
+    ]
+  },
+  "clips": {
+    "1": "sample/step-1.mp3",
+    "2": "sample/step-2.mp3",
+    "3": "sample/step-3.mp3",
+    "4": "sample/step-4.mp3",
+    "5": "sample/step-5.mp3",
+    "6": "sample/step-6.mp3",
+    "7": "sample/step-7.mp3",
+    "8": "sample/step-8.mp3",
+    "9": "sample/step-9.mp3"
+  }
+}

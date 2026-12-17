@@ -4,13 +4,99 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Andaaz Se</title>
+  <meta name="description" content="Record a home cook talking while they cook and get a step-by-step recipe, with their voice on every step.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main>
-    <h1>Andaaz Se</h1>
-    <p>Messy spoken instructions in, clean steps out.</p>
+  <header>
+    <div class="intro">
+      <div>
+        <p class="brand">Andaaz Se</p>
+        <h1>Record someone cooking. Get a recipe you can follow.</h1>
+        <p class="promise">Home cooks measure <q lang="hi-Latn">andaaz se</q>, by feel. Andaaz Se turns what they say into clear steps, marks every guess, and keeps their voice on each step.</p>
+      </div>
+
+      <section class="card">
+        <p id="status" class="unseen" role="status"></p>
+        <form id="upload">
+          <fieldset>
+            <legend>What is the cook speaking?</legend>
+            <label><input type="radio" name="languages" value="en-IN,hi-IN" checked> Hindi, English or both</label>
+            <label><input type="radio" name="languages" value="kn-IN"> Kannada</label>
+          </fieldset>
+
+          <div id="drop">
+            <input type="file" id="file" accept=".mp3,.m4a,.wav,.mp4,audio/*,video/mp4">
+            <label for="file" class="button" id="choose">Choose a recording</label>
+            <p id="chosen"></p>
+          </div>
+
+          <button class="button" id="start" hidden>Make the recipe</button>
+          <p class="problem" id="problem" role="alert" hidden></p>
+        </form>
+
+        <div id="progress" hidden>
+          <h2>Making your recipe</h2>
+          <ol id="stages"></ol>
+          <p id="waiting"></p>
+        </div>
+
+        <div id="done" hidden>
+          <h2>Your recipe is ready</h2>
+          <p>Save this page's link to come back to it.</p>
+          <button class="button" id="see">See the recipe</button>
+          <button class="button quiet" id="again">Start another</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="wave-captions" aria-hidden="true">
+      <q lang="hi-Latn">ghee thoda sa…</q>
+      <mark>1 to 2 tbsp (estimate)</mark>
+    </div>
+    <div id="wave" aria-hidden="true"></div>
+  </header>
+
+  <main id="recipe" hidden>
+    <div class="title">
+      <p id="source"></p>
+      <h2 id="name"></h2>
+      <p id="facts"></p>
+    </div>
+
+    <aside>
+      <section>
+        <h3>Ingredients</h3>
+        <ul id="ingredients"></ul>
+        <p id="vague-key" hidden><q class="vague">Wavy</q> amounts are the cook's guess. <mark>Highlighted</mark> ones are our estimate.</p>
+      </section>
+      <section class="ask" id="ask" hidden>
+        <h3>Things to ask the cook</h3>
+        <ul id="questions"></ul>
+      </section>
+    </aside>
+
+    <section>
+      <div class="steps-head">
+        <h3>Steps</h3>
+        <fieldset id="view" hidden>
+          <legend class="unseen">Show steps in</legend>
+          <label><input type="radio" name="view" value="plain" checked><span>Plain English</span></label>
+          <label><input type="radio" name="view" value="cook"><span>Cook's words</span></label>
+        </fieldset>
+      </div>
+      <p id="hint" hidden>Tap a step to hear the cook say it.</p>
+      <ol id="steps"></ol>
+    </section>
   </main>
+
+  <footer>
+    <p>Built on AWS for Winter Hacks 2026. <a href="https://github.com/Sandeep-Bharadwaj/andaaz-se">Code and credits on GitHub</a></p>
+  </footer>
+
   <script src="app.js"></script>
 </body>
 </html>

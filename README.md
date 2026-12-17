@@ -47,6 +47,12 @@ This uploads the recording, transcribes it, saves the raw transcript under `outp
 
 The default is a mix of Indian English and Hindi. For a recording in one other language, name it: `--languages kn-IN` for Kannada.
 
+To see the web page with its sample recipe, run this and open http://localhost:8000. Uploading from the page doesn't work yet: it needs the web API from Milestone 3.
+
+```bash
+python -m http.server 8000 --directory frontend
+```
+
 Run the tests with `pytest`. They don't need AWS.
 
 ## AWS services used
@@ -59,7 +65,7 @@ Run the tests with `pytest`. They don't need AWS.
 
 ## Credits
 
-Test clips and libraries, with links and licences, are in [docs/credits.md](docs/credits.md).
+Recordings, fonts and libraries, with links and licences, are in [docs/credits.md](docs/credits.md).
 
 ## AI tools used
 
