@@ -41,6 +41,7 @@ header { background: var(--gajar); color: #fff; overflow: hidden; }
 }
 .brand { font-weight: 800; font-size: 22px; margin-bottom: clamp(20px, 4vw, 48px); }
 h1 { font-size: clamp(34px, 4.6vw, 58px); }
+h1 span { display: block; }
 .promise { margin-top: 18px; font-size: 19px; max-width: 34em; }
 
 .card { background: #fff; color: var(--ink); border-radius: 14px; padding: clamp(20px, 2.6vw, 32px); }
@@ -53,7 +54,7 @@ input[type=radio] { width: 20px; height: 20px; margin: 0; accent-color: var(--ga
 #drop.over { border-color: var(--gajar); background: var(--haldi-pale); }
 #file { position: absolute; opacity: 0; width: 1px; height: 1px; }
 #file:focus-visible + label { outline: 3px solid var(--ink); outline-offset: 3px; }
-#chosen { margin-top: 10px; color: var(--ink-soft); overflow-wrap: anywhere; }
+#chosen { margin-top: 10px; color: var(--ink-soft); overflow-wrap: anywhere; text-wrap: balance; }
 
 .button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 22px;
@@ -91,7 +92,7 @@ main {
 .title h2 { font-size: clamp(38px, 5.4vw, 64px); margin: 8px 0 10px; }
 #source, #facts { color: var(--ink-soft); max-width: 44em; }
 main h3 { font-size: 24px; }
-aside { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; }
+aside { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; margin-right: -24px; padding-right: 24px; }
 
 #ingredients { margin: 12px 0; }
 #ingredients li { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 4px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -144,7 +145,7 @@ footer { padding: 24px var(--gutter) 40px; border-top: 1px solid var(--line); te
   .intro, main { grid-template-columns: minmax(0, 1fr); }
   .brand { margin-bottom: 16px; }
   main { padding-top: 36px; }
-  aside { position: static; max-height: none; }
+  aside { position: static; max-height: none; margin-right: 0; padding-right: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
