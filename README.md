@@ -21,6 +21,34 @@ recording → Amazon S3 → Amazon Transcribe → timed segments
             recipe page ← voice clips ← Strands Agents recipe agent
 ```
 
+## Setup
+
+You need Python 3.10 or newer and an AWS account.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+aws login                     # or any other way of signing in to AWS
+aws s3 mb s3://YOUR-BUCKET-NAME --region us-east-1
+cp .env.example .env          # then set S3_BUCKET in .env
+```
+
+The AWS user you sign in with needs to read and write that bucket and run Transcribe jobs.
+
+## Run it
+
+```bash
+python -m backend.pipeline recording.m4a
+```
+
+This uploads the recording, transcribes it, saves the raw transcript under `output/` and prints timed segments.
+
+The default is a mix of Indian English and Hindi. For a recording in one other language, name it: `--languages kn-IN` for Kannada.
+
+Run the tests with `pytest`. They don't need AWS.
+
 ## AWS services used
 
 | Service | What it does here |
