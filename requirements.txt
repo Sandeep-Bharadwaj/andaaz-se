@@ -1,0 +1,6 @@
+boto3[crt]==1.45.2      # crt is needed for credentials from `aws login`
+pydantic==2.14.4
+python-dotenv==1.2.4
+
+# Tests
+pytest==9.2.0
