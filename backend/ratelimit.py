@@ -1,4 +1,4 @@
-"""Allow 10 AWS-backed requests per UTC day for the whole site."""
+"""Allow a number of AWS-backed requests per UTC day for the whole site (RATE_LIMIT_PER_DAY, 10 by default)."""
 
 import json
 import os
@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException, Request
 
 LIMIT = int(os.getenv("RATE_LIMIT_PER_DAY", "10"))
-LIMITED_PATHS = {"/upload-url", "/jobs", "/sample/ask", "/speak"}
+LIMITED_PATHS = {"/upload-url", "/jobs", "/sample/ask", "/sample/chat", "/speak", "/listen-url"}
 
 _memory = 0
 _lock = threading.Lock()
@@ -18,7 +18,7 @@ def limited(request: Request) -> bool:
     if request.method != "POST" or LIMIT <= 0:
         return False
     path = request.url.path.rstrip("/") or "/"
-    return path in LIMITED_PATHS or path.endswith("/ask")
+    return path in LIMITED_PATHS or path.endswith(("/ask", "/chat"))
 
 
 def _day() -> str:

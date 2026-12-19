@@ -16,8 +16,15 @@ POST /sample/ask    {"question"}
                    -> {"answer", "step"}: a grounded answer about the sample recipe
 POST /speak         {"text"}
                    -> audio/mpeg: the answer spoken by Amazon Polly
+POST /listen-url    {"language": "auto" | "kn-IN"}
+                   -> {"url", "sample_rate"}: a signed Amazon Transcribe streaming link for one spoken question
+POST /jobs/{id}/chat {"question" | "audio", "language", "history", "speak"}
+POST /sample/chat   -> {"question", "heard", "answer", "step", "audio", "voice"}: one chat turn. A recorded question
+                   (base64 16 kHz WAV) is written down by Amazon Transcribe; "audio" is the answer as base64 mp3
 """
 
+import base64
+import binascii
 import json
 import logging
 import os
@@ -26,6 +33,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
+from typing import Literal
 
 import boto3
 from botocore.config import Config
@@ -38,10 +46,11 @@ from pydantic import BaseModel, Field, model_validator
 from backend import config, ratelimit
 from backend.agent import answer_question
 from backend.languages import catalog, check_languages
+from backend.listen import SAMPLE_RATE, QuestionAudioProblem, streaming_url, transcribe_question
 from backend.pipeline import MAX_MINUTES, RecordingProblem, clip_key, make_recipe, new_job_id, recipe_key, recording_seconds
 from backend.segments import build_segments
-from backend.speak import synthesize
-from backend.transcribe import transcript_key
+from backend.speak import synthesize, voice_language
+from backend.transcribe import TranscribeFailed, transcript_key
 
 JOB_ID = r"\d{8}-\d{6}-[0-9a-f]{6}"
 LINK_LIFETIME_S = 3600
@@ -118,6 +127,15 @@ async def limit_daily_requests(request: Request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def check_the_page_is_current(request: Request, call_next):
+    """Browsers keep the page only until it changes, so a new deploy never pairs an old page with a new script."""
+    response = await call_next(request)
+    if response.headers.get("content-type", "").startswith("text/html"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.get("/limit")
 def daily_limit() -> dict:
     store = s3 if config.S3_BUCKET and os.getenv("VERCEL") else None
@@ -153,6 +171,30 @@ class Spoken(BaseModel):
         if not self.text:
             raise ValueError("Nothing to speak.")
         return self
+
+
+class Turn(BaseModel):
+    question: str = Field(max_length=400)
+    answer: str = Field(max_length=600)
+
+
+class ChatTurn(BaseModel):
+    question: str | None = Field(default=None, max_length=400)
+    audio: str | None = Field(default=None, max_length=1_400_000)  # base64 WAV, about 30 seconds at 16 kHz
+    language: Literal["auto", "kn-IN"] = "auto"
+    history: list[Turn] = Field(default_factory=list, max_length=6)
+    speak: bool = True
+
+    @model_validator(mode="after")
+    def has_a_question(self):
+        self.question = (self.question or "").strip() or None
+        if not self.question and not self.audio:
+            raise ValueError("Ask a question.")
+        return self
+
+
+class Listening(BaseModel):
+    language: Literal["auto", "kn-IN"] = "auto"
 
 
 class NewJob(BaseModel):
@@ -300,6 +342,61 @@ def ask_sample(question: Question) -> dict:
         logging.exception("Question for the sample recipe failed")
         raise HTTPException(500, "Something went wrong on our side. Try again in a minute.") from None
     return answer.model_dump()
+
+
+def chat_turn(turn: ChatTurn, recipe: dict, transcript: str) -> dict:
+    """Write down a spoken question if there is one, answer it, and speak the answer when asked to."""
+    question, heard = turn.question, None
+    if turn.audio:
+        try:
+            audio = base64.b64decode(turn.audio, validate=True)
+            question = transcribe_question(audio, turn.language)[:400].strip()
+        except (binascii.Error, ValueError) as problem:
+            message = str(problem) if isinstance(problem, QuestionAudioProblem) else "That recording didn't come through. Try again."
+            raise HTTPException(422, message) from None
+        except TranscribeFailed as failure:
+            logging.warning("Spoken question failed: %s", failure)
+            raise HTTPException(422, "Amazon Transcribe couldn't make out that question. Try again, closer to the phone, or type it.") from None
+        except Exception:
+            logging.exception("Spoken question failed")
+            raise HTTPException(500, "Something went wrong on our side. Try again in a minute.") from None
+        if not question:
+            raise HTTPException(422, "I didn't catch a question. Tap the mic and try again, or type it.")
+        heard = question
+    try:
+        answer = answer_question(question, recipe, transcript, history=[(item.question, item.answer) for item in turn.history])
+    except Exception:
+        logging.exception("Chat answer failed")
+        raise HTTPException(500, "Something went wrong on our side. Try again in a minute.") from None
+    spoken, voice = None, voice_language(answer.answer) if turn.speak else None
+    if voice:
+        try:
+            spoken = base64.b64encode(synthesize(answer.answer, voice)).decode()
+        except Exception:
+            logging.exception("Polly speech failed")  # the answer still shows; the page can read it out itself
+            voice = None
+    return {"question": question, "heard": heard, **answer.model_dump(), "audio": spoken, "voice": voice}
+
+
+@app.post("/jobs/{job_id}/chat")
+def chat_job(job_id: str, turn: ChatTurn) -> dict:
+    recipe = finished_recipe(job_id)
+    return chat_turn(turn, recipe, transcript_text(job_id))
+
+
+@app.post("/sample/chat")
+def chat_sample(turn: ChatTurn) -> dict:
+    sample = json.loads(SAMPLE_RECIPE.read_text(encoding="utf-8"))
+    return chat_turn(turn, sample["recipe"], SAMPLE_TRANSCRIPT.read_text(encoding="utf-8"))
+
+
+@app.post("/listen-url")
+def listen_url(listening: Listening) -> dict:
+    try:
+        return {"url": streaming_url(listening.language), "sample_rate": SAMPLE_RATE}
+    except Exception:
+        logging.exception("Signing the streaming link failed")
+        raise HTTPException(500, "Something went wrong on our side. Try again in a minute.") from None
 
 
 @app.post("/speak")
