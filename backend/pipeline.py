@@ -7,6 +7,8 @@
 
 import argparse
 import json
+import logging
+import os
 import secrets
 import sys
 import time
@@ -25,12 +27,16 @@ from backend.transcribe import (
     MEDIA_FORMATS,
     language_mix,
     start_job,
+    TranscribeFailed,
     transcript_key,
     upload_recording,
     wait_for_job,
 )
 
-MAX_MINUTES = 20
+# Vercel stops a function after 5 minutes, and the whole job runs inside one, so the live site takes shorter recordings.
+# A 6-minute recording took about 3 minutes 15 seconds from upload to recipe there.
+MAX_MINUTES = 8 if os.getenv("VERCEL") else 20
+LENGTH_SLACK_S = 5  # encoders and timers overshoot a little; a recording stopped at the limit must still pass
 
 
 class RecordingProblem(Exception):
@@ -54,7 +60,7 @@ def recording_seconds(recording: Path) -> float:
         length_s = recording_length(recording)
     except RuntimeError as error:
         raise RecordingProblem("We couldn't find any sound in that file. Try another recording.") from error
-    if length_s > MAX_MINUTES * 60:
+    if length_s > MAX_MINUTES * 60 + LENGTH_SLACK_S:
         raise RecordingProblem(f"That recording is over {MAX_MINUTES} minutes long. Trim it and try again.")
     return length_s
 
@@ -80,7 +86,13 @@ def make_recipe(
         except ClientError as error:
             if error.response.get("Error", {}).get("Code") != "ConflictException":
                 raise
-        wait_for_job(transcribe, job_id)
+        try:
+            wait_for_job(transcribe, job_id)
+        except TranscribeFailed as failure:
+            logging.warning("Transcribe job %s failed: %s", job_id, failure)
+            raise RecordingProblem(
+                "Amazon Transcribe couldn't read that recording. Try another file, or save it again as an mp3 or m4a."
+            ) from failure
         s3.download_file(config.S3_BUCKET, transcript_key(job_id), str(transcript_path))
     return finish_recipe(job_id, recording, languages, folder, report, length_s)
 

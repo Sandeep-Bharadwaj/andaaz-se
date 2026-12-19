@@ -49,3 +49,14 @@ def test_language_mix_is_a_share_of_speech_time():
         }
     }
     assert language_mix(transcript) == {"hi-IN": 0.75, "en-IN": 0.25}
+
+
+def test_wait_for_job_names_the_reason_transcribe_gave(monkeypatch):
+    from backend.transcribe import TranscribeFailed, wait_for_job
+
+    class Failed:
+        def get_transcription_job(self, TranscriptionJobName):
+            return {"TranscriptionJob": {"TranscriptionJobStatus": "FAILED", "FailureReason": "Unsupported sample rate."}}
+
+    with pytest.raises(TranscribeFailed, match="Unsupported sample rate"):
+        wait_for_job(Failed(), "job")

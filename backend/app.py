@@ -24,6 +24,7 @@ import os
 import re
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 import boto3
@@ -37,7 +38,7 @@ from pydantic import BaseModel, Field, model_validator
 from backend import config, ratelimit
 from backend.agent import answer_question
 from backend.languages import catalog, check_languages
-from backend.pipeline import RecordingProblem, clip_key, make_recipe, new_job_id, recipe_key, recording_seconds
+from backend.pipeline import MAX_MINUTES, RecordingProblem, clip_key, make_recipe, new_job_id, recipe_key, recording_seconds
 from backend.segments import build_segments
 from backend.speak import synthesize
 from backend.transcribe import transcript_key
@@ -51,7 +52,12 @@ CONTENT_TYPES = {
     ".m4a": "audio/mp4",
     ".wav": "audio/wav",
     ".mp4": "video/mp4",
+    ".webm": "audio/webm",  # recorded in the page by Chrome, Edge and Android
+    ".ogg": "audio/ogg",  # recorded in the page by Firefox
 }
+RUNNING = {"transcribing", "writing", "clipping"}
+STALLED_AFTER_S = 330  # Vercel stops a function after 300 s, and a job runs inside the request that started it
+STALLED = "Making this recipe took longer than the 5 minutes the live site allows. Try a shorter recording."
 
 app = FastAPI(title="Andaaz Se")
 s3 = boto3.client("s3", region_name=config.AWS_REGION, config=Config(signature_version="s3v4"))
@@ -94,6 +100,14 @@ def read_job(job_id: str) -> dict | None:
         return None
 
 
+def live_status(current: dict | None) -> dict | None:
+    """On Vercel a job whose request has outlived the function's time limit has stopped, so report it as failed."""
+    if current and os.getenv("VERCEL") and current.get("status") in RUNNING:
+        if time.time() - (current.get("started") or time.time()) > STALLED_AFTER_S:
+            return {"status": "failed", "error": STALLED}
+    return current
+
+
 @app.middleware("http")
 async def limit_daily_requests(request: Request, call_next):
     try:
@@ -107,7 +121,7 @@ async def limit_daily_requests(request: Request, call_next):
 @app.get("/limit")
 def daily_limit() -> dict:
     store = s3 if config.S3_BUCKET and os.getenv("VERCEL") else None
-    return ratelimit.status(store, config.S3_BUCKET if store else None)
+    return {**ratelimit.status(store, config.S3_BUCKET if store else None), "max_minutes": MAX_MINUTES}
 
 
 @app.get("/languages")
@@ -194,19 +208,20 @@ def start(job: NewJob, background: BackgroundTasks) -> dict:
     except s3.exceptions.ClientError:
         pass
     with jobs_lock:
-        current = read_job(job.job_id)
+        current = live_status(read_job(job.job_id))
         if current is None or current["status"] == "failed":
-            set_job(job.job_id, {"status": "transcribing"})
-            background.add_task(work, job.job_id, uploads[0]["Key"], job.languages)
+            started = time.time()
+            set_job(job.job_id, {"status": "transcribing", "started": started})
+            background.add_task(work, job.job_id, uploads[0]["Key"], job.languages, started)
     return {"job_id": job.job_id}
 
 
-def work(job_id: str, recording_key: str, languages: list[str]) -> None:
+def work(job_id: str, recording_key: str, languages: list[str], started: float | None = None) -> None:
     try:
         with tempfile.TemporaryDirectory() as folder:
             recording = Path(folder) / Path(recording_key).name
             s3.download_file(config.S3_BUCKET, recording_key, str(recording))
-            make_recipe(job_id, recording, recording_key, languages, Path(folder), lambda stage: set_job(job_id, {"status": stage}))
+            make_recipe(job_id, recording, recording_key, languages, Path(folder), lambda stage: set_job(job_id, {"status": stage, "started": started}))
         set_job(job_id, {"status": "done"})
     except RecordingProblem as problem:
         set_job(job_id, {"status": "failed", "error": str(problem)})
@@ -217,7 +232,7 @@ def work(job_id: str, recording_key: str, languages: list[str]) -> None:
 
 @app.get("/jobs/{job_id}")
 def status(job_id: str) -> dict:
-    current = read_job(job_id)
+    current = live_status(read_job(job_id))
     if current and current["status"] != "done":
         return current
     if not re.fullmatch(JOB_ID, job_id):

@@ -45,6 +45,10 @@ def start_job(client, bucket: str, job_id: str, recording_key: str, languages: l
 MAX_WAIT_S = 20 * 60
 
 
+class TranscribeFailed(RuntimeError):
+    """Amazon Transcribe could not read the recording. Every reason it documents is about the file."""
+
+
 def wait_for_job(client, job_id: str) -> None:
     deadline = time.monotonic() + MAX_WAIT_S
     while True:
@@ -52,9 +56,9 @@ def wait_for_job(client, job_id: str) -> None:
         if job["TranscriptionJobStatus"] == "COMPLETED":
             return
         if job["TranscriptionJobStatus"] == "FAILED":
-            raise RuntimeError(f"Transcribe job {job_id} failed: {job['FailureReason']}")
+            raise TranscribeFailed(job.get("FailureReason", "no reason given"))
         if time.monotonic() > deadline:
-            raise RuntimeError("Transcribe took too long. Try a shorter recording.")
+            raise TranscribeFailed("it took longer than 20 minutes")
         time.sleep(5)
 
 

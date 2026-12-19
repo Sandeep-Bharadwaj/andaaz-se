@@ -155,3 +155,35 @@ def test_reuse_rejects_a_silent_transcript(tmp_path, monkeypatch):
     with pytest.raises(RecordingProblem, match="couldn't hear anyone speaking"):
         reuse_transcript(recording, source, ["hi-IN"], folder, lambda stage: None)
     assert source.read_text(encoding="utf-8") == json.dumps({"results": {"items": []}})
+
+
+def test_a_recording_transcribe_cannot_read_gets_a_message_for_the_cook(tmp_path, monkeypatch):
+    from botocore.exceptions import ClientError
+
+    from backend import pipeline
+    from backend.transcribe import TranscribeFailed
+
+    class NoTranscriptYet:
+        def download_file(self, *args):
+            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+
+    def transcribe_fails(client, job_id):
+        raise TranscribeFailed("The media format provided does not match the detected media format.")
+
+    monkeypatch.setattr(pipeline, "recording_seconds", lambda recording: 60.0)
+    monkeypatch.setattr(pipeline.boto3, "client", lambda *args, **kwargs: NoTranscriptYet())
+    monkeypatch.setattr(pipeline, "start_job", lambda *args: None)
+    monkeypatch.setattr(pipeline, "wait_for_job", transcribe_fails)
+    with pytest.raises(pipeline.RecordingProblem, match="couldn't read that recording"):
+        pipeline.make_recipe("20261219-084600-abcdef", tmp_path / "a.mp3", "uploads/x/source.mp3", ["hi-IN"], tmp_path, lambda stage: None)
+
+
+def test_a_recording_stopped_at_the_limit_is_not_refused_for_a_fraction_over_it(tmp_path, monkeypatch):
+    from backend import pipeline
+
+    monkeypatch.setattr(pipeline, "MAX_MINUTES", 8)
+    monkeypatch.setattr(pipeline, "recording_length", lambda recording: 8 * 60 + 0.7)
+    assert pipeline.recording_seconds(tmp_path / "a.webm") == 480.7
+    monkeypatch.setattr(pipeline, "recording_length", lambda recording: 8 * 60 + pipeline.LENGTH_SLACK_S + 1)
+    with pytest.raises(pipeline.RecordingProblem, match="over 8 minutes"):
+        pipeline.recording_seconds(tmp_path / "a.webm")

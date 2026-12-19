@@ -202,3 +202,44 @@ def test_speak_returns_a_retry_message_when_polly_fails(monkeypatch):
     assert response.json()["detail"] == "Something went wrong on our side. Try again in a minute."
 
 
+
+
+class SigningS3:
+    def generate_presigned_url(self, method, Params, ExpiresIn):
+        return f"https://bucket.example/{Params['Key']}?signed"
+
+
+@pytest.mark.parametrize("name, content_type", [("kitchen.webm", "audio/webm"), ("kitchen.ogg", "audio/ogg"), ("kitchen.m4a", "audio/mp4")])
+def test_upload_url_accepts_a_recording_made_in_the_browser(name, content_type, monkeypatch):
+    monkeypatch.setattr("backend.app.config.S3_BUCKET", "bucket")
+    monkeypatch.setattr("backend.app.s3", SigningS3())
+    response = client.post("/upload-url", json={"filename": name})
+    assert response.status_code == 200
+    assert response.json()["content_type"] == content_type
+    assert response.json()["upload_url"].split("?")[0].endswith("/source" + name[name.index("."):])
+
+
+def test_status_reports_a_job_that_vercel_stopped(monkeypatch):
+    import time
+
+    from backend.app import STALLED
+
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setitem(jobs, VALID_JOB, {"status": "writing", "started": time.time() - 400})
+    assert client.get(f"/jobs/{VALID_JOB}").json() == {"status": "failed", "error": STALLED}
+    monkeypatch.setitem(jobs, VALID_JOB, {"status": "writing", "started": time.time() - 30})
+    assert client.get(f"/jobs/{VALID_JOB}").json()["status"] == "writing"
+
+
+def test_status_keeps_a_long_job_running_off_vercel(monkeypatch):
+    import time
+
+    monkeypatch.delenv("VERCEL", raising=False)
+    monkeypatch.setitem(jobs, VALID_JOB, {"status": "transcribing", "started": time.time() - 4000})
+    assert client.get(f"/jobs/{VALID_JOB}").json()["status"] == "transcribing"
+
+
+def test_limit_tells_the_page_the_longest_recording():
+    from backend.pipeline import MAX_MINUTES
+
+    assert client.get("/limit").json()["max_minutes"] == MAX_MINUTES
