@@ -22,6 +22,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from backend import config
 from backend.agent import Recipe, write_recipe
 from backend.clips import clip_window, cut_clip, recording_length
+from backend.visual import add_visual_cues
 from backend.segments import build_segments
 from backend.transcribe import (
     MEDIA_FORMATS,
@@ -128,6 +129,12 @@ def finish_recipe(
         cut_clip(recording, *clip_window(step.start_s, step.end_s, length_s), clip)
         if s3:
             s3.upload_file(str(clip), config.S3_BUCKET, clip_key(job_id, step.n), ExtraArgs={"ContentType": "audio/mpeg"})
+
+    report("looking")
+    try:
+        add_visual_cues(recipe, recording, folder, job_id, upload=upload)
+    except Exception:
+        logging.exception("Visual cues failed for %s; saving the recipe without them", job_id)
 
     (folder / "recipe.json").write_text(recipe.model_dump_json(indent=2), encoding="utf-8")
     if s3:

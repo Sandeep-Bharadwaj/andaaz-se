@@ -48,6 +48,7 @@ from backend.agent import answer_question
 from backend.languages import catalog, check_languages
 from backend.listen import SAMPLE_RATE, QuestionAudioProblem, streaming_url, transcribe_question
 from backend.pipeline import MAX_MINUTES, RecordingProblem, clip_key, make_recipe, new_job_id, recipe_key, recording_seconds
+from backend.visual import frame_key
 from backend.segments import build_segments
 from backend.speak import synthesize, voice_language
 from backend.transcribe import TranscribeFailed, transcript_key
@@ -64,7 +65,7 @@ CONTENT_TYPES = {
     ".webm": "audio/webm",  # recorded in the page by Chrome, Edge and Android
     ".ogg": "audio/ogg",  # recorded in the page by Firefox
 }
-RUNNING = {"transcribing", "writing", "clipping"}
+RUNNING = {"transcribing", "writing", "clipping", "looking"}
 STALLED_AFTER_S = 330  # Vercel stops a function after 300 s, and a job runs inside the request that started it
 STALLED = "Making this recipe took longer than the 5 minutes the live site allows. Try a shorter recording."
 
@@ -282,13 +283,18 @@ def status(job_id: str) -> dict:
     try:
         recipe = json.load(s3.get_object(Bucket=config.S3_BUCKET, Key=recipe_key(job_id))["Body"])
         clips = {step["n"]: link(clip_key(job_id, step["n"])) for step in recipe["steps"]}
+        frames = {}
+        for item in s3.list_objects_v2(Bucket=config.S3_BUCKET, Prefix=f"frames/{job_id}/").get("Contents") or []:
+            name = Path(item["Key"]).stem
+            if name.startswith("step-") and name[5:].isdigit():
+                frames[int(name[5:])] = link(item["Key"])
         uploads = s3.list_objects_v2(Bucket=config.S3_BUCKET, Prefix=f"uploads/{job_id}/").get("Contents") or []
         recording = link(uploads[0]["Key"]) if uploads else None
     except s3.exceptions.NoSuchKey:
         raise HTTPException(404) from None
     except (s3.exceptions.ClientError, KeyError, TypeError, json.JSONDecodeError):
         raise HTTPException(500, "Something went wrong on our side. Try again in a minute.") from None
-    return {"status": "done", "job_id": job_id, "recipe": recipe, "clips": clips, "recording": recording}
+    return {"status": "done", "job_id": job_id, "recipe": recipe, "clips": clips, "frames": frames, "recording": recording}
 
 
 TRANSCRIPT_UNAVAILABLE = "(transcript unavailable, use the recipe and the cook words on each step)"

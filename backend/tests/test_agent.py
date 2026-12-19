@@ -26,6 +26,7 @@ def step(n: int, start_s: float, end_s: float) -> dict:
         "vague_notes": [],
         "start_s": start_s,
         "end_s": end_s,
+        "visual_cue": None,
     }
 
 

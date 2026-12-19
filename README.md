@@ -42,6 +42,8 @@ The web app is in this repository and starts with `uvicorn backend.app:app`. The
 recording → Amazon S3 → Amazon Transcribe → timed segments
                                                   ↓
             recipe page ← voice clips ← Strands Agents recipe agent (Amazon Bedrock)
+                 ↑
+            video frames → visual cues (Amazon Bedrock vision)
 ```
 
 The default language setting is a mix of Indian English and Hindi. Kannada is a separate choice, because Amazon Transcribe cannot detect Kannada in a mixed-language recording.
@@ -86,7 +88,7 @@ python -m backend.pipeline recording.m4a --languages kn-IN
 python -m backend.pipeline --from-transcript output/<job>/transcript.json --recording samples/.../clip.m4a
 ```
 
-This uploads the recording, transcribes it, writes a recipe, cuts a voice clip for each step, and saves the transcript, recipe and clips under `output/`. `--from-transcript` rebuilds the recipe and clips from a saved transcript and does not call Transcribe. The raw transcript is left as it is. Pass `--output` to write into an existing folder; otherwise a new folder is created under `output/`.
+This uploads the recording, transcribes it, writes a recipe, cuts a voice clip for each step, and saves the transcript, recipe and clips under `output/`. If the upload is a video, it also grabs frames from each step and asks the Bedrock vision model for a visual cue. Audio-only files skip that. `--from-transcript` rebuilds the recipe and clips from a saved transcript and does not call Transcribe. The raw transcript is left as it is. Pass `--output` to write into an existing folder; otherwise a new folder is created under `output/`.
 
 The local demo recordings, if you have them, are:
 
@@ -101,7 +103,7 @@ Run the tests with `pytest`. They don't need AWS.
 |---|---|
 | Amazon S3 | Stores recordings, transcripts, voice clips and recipes |
 | Amazon Transcribe | Turns Hindi, English, mixed Hindi-English, or Kannada speech into text with a time for every word. Streaming writes down spoken chat questions live |
-| Amazon Bedrock | Runs the model that the recipe agent calls |
+| Amazon Bedrock | Runs the recipe agent, and the vision model that describes each video step. The vision model is `VISION_MODEL_ID`, or `global.anthropic.claude-haiku-5-5` when that is empty |
 | Amazon Polly | Speaks chat answers in Indian English or Hindi with the Kajal generative voice |
 | Strands Agents | AWS open-source agent framework that writes the recipe |
 

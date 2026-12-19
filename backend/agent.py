@@ -107,6 +107,10 @@ class Step(BaseModel):
     end_s: float = Field(
         description="When they finish: the end time of the same line, or of one soon after. Must be 2 to 8 seconds after start_s."
     )
+    visual_cue: dict | None = Field(
+        default=None,
+        description="Always null. A later step fills this from the video. Do not invent a visual cue.",
+    )
 
     @model_validator(mode="after")
     def starts_before_it_ends(self):
