@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException, Request
 
 LIMIT = int(os.getenv("RATE_LIMIT_PER_DAY", "10"))
-LIMITED_PATHS = {"/upload-url", "/jobs", "/sample/ask", "/sample/chat", "/speak", "/listen-url"}
+LIMITED_PATHS = {"/upload-url", "/jobs", "/sample/ask", "/sample/chat", "/speak"}
 
 _memory = 0
 _lock = threading.Lock()

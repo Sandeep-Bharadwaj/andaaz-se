@@ -215,11 +215,10 @@ def test_listen_url_returns_the_link(monkeypatch):
     assert client.post("/listen-url", json={"language": "ta-IN"}).status_code == 422
 
 
-@pytest.mark.parametrize("path", ["/sample/chat", "/jobs/20261219-084600-abcdef/chat", "/listen-url"])
-def test_chat_and_streaming_links_count_against_the_daily_limit(path, monkeypatch):
+@pytest.mark.parametrize("path", ["/sample/chat", "/jobs/20261219-084600-abcdef/chat"])
+def test_chat_counts_against_the_daily_limit(path, monkeypatch):
     ratelimit.reset()
     monkeypatch.setattr(ratelimit, "LIMIT", 1)
-    monkeypatch.setattr("backend.app.streaming_url", lambda language: "wss://example")
     monkeypatch.setattr("backend.app.answer_question", lambda *args, **kwargs: Answer(answer="Ok.", step=None))
     monkeypatch.setattr("backend.app.synthesize", lambda text, language: b"ID3")
     monkeypatch.setattr("backend.app.finished_recipe", lambda job_id: RECIPE)  # no S3 in tests
@@ -227,6 +226,17 @@ def test_chat_and_streaming_links_count_against_the_daily_limit(path, monkeypatc
     client.post(path, json={"question": "Hi"})
     blocked = client.post(path, json={"question": "Hi"})
     assert blocked.status_code == 429
+    ratelimit.reset()
+
+
+def test_a_streaming_link_does_not_use_up_the_answer(monkeypatch):
+    ratelimit.reset()
+    monkeypatch.setattr(ratelimit, "LIMIT", 1)
+    monkeypatch.setattr("backend.app.streaming_url", lambda language: "wss://example")
+    monkeypatch.setattr("backend.app.answer_question", lambda *args, **kwargs: Answer(answer="Ok.", step=None))
+    monkeypatch.setattr("backend.app.synthesize", lambda text, language: b"ID3")
+    assert client.post("/listen-url", json={"language": "auto"}).status_code == 200
+    assert client.post("/sample/chat", json={"question": "Hi"}).status_code == 200
     ratelimit.reset()
 
 
