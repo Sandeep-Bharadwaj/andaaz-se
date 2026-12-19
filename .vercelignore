@@ -6,3 +6,5 @@ frontend/saved-terracotta
 backend/tests
 .env
 .env.local
+.claude
+__pycache__

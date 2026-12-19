@@ -1,18 +1,23 @@
 # Andaaz Se
 
-Record a home cook talking while they cook, in Hindi, English, a mix of both, or Kannada, and get back a step-by-step recipe that a first-timer can follow.
+Every winter there is a dish that only one person in the family knows how to make: gajar ka halwa when the red carrots arrive, ellu bella for Sankranti, plum cake for Christmas. They cook it by feel and explain it as they go. Andaaz Se records that, in Hindi, English, a mix of both, or Kannada, and turns it into a step-by-step recipe that a first-timer can follow.
 
+**Live:** https://andaaz-se-amber.vercel.app. The live site allows 10 AWS requests a day for everyone, and recordings of up to 8 minutes.
+
+- Record on a phone while they cook, or add a recording you already have.
 - Each step keeps a short clip of the cook's own voice, so you can tap it and hear them say it.
 - Vague amounts like "thoda sa" or "jab tak rang badal jaaye" are kept, flagged and explained. They are never silently turned into fake precision.
+- Amounts the cook never said become questions for the cook. One button sends them on WhatsApp, with a link to the recipe.
 - You can ask a question about the finished recipe and hear the answer read aloud. The answer uses only what the cook said.
 
-Built solo for [WeMakeDevs Winter Hacks](https://www.wemakedevs.org/aws/winter), 17 to 20 December 2026.
+Built solo for [WeMakeDevs Winter Hacks](https://www.wemakedevs.org/aws/winter), theme "Winter and the festive season", 17 to 20 December 2026.
 
 ## Status
 
 - [x] **Milestone 1:** recording → S3 → Transcribe → timed segments, from the command line
 - [x] **Milestone 2:** segments → recipe JSON, plus a voice clip for each step
 - [x] **Milestone 3:** upload, progress and recipe in the browser
+- [x] **Milestone 4:** record in the browser, send the cook's questions on WhatsApp, and run live on Vercel, which reaches AWS through an IAM role (`deploy/vercel-iam-policy.json`)
 
 The command-line pipeline has saved live jobs under `output/`. Those folders, and the demo recordings in `samples/`, are gitignored, so a fresh clone will not contain them.
 
@@ -70,7 +75,7 @@ Start the web app from the repository root, then open http://localhost:8000.
 uvicorn backend.app:app
 ```
 
-On the page, choose the language the cook is speaking, and whether English is mixed in. Then choose an mp3, m4a, wav or mp4 recording of up to 20 minutes and under 200 MB, and press **Make the recipe**. Until a job finishes, the page shows the baby corn recipe and voice clips in `frontend/sample/`. After a recipe is on the page, use **Ask about this recipe**. The answer appears as text. Press **Hear the answer** to hear it in Amazon Polly's Kajal voice, or **Hear the cook say it** when the answer is about one step. Sample questions use the timed transcript in `backend/sample_transcript.txt`.
+On the page, choose the language the cook is speaking, and whether English is mixed in. Then choose an mp3, m4a, wav or mp4 recording of up to 20 minutes and under 200 MB, and press **Make the recipe**. Or press **Record while they cook**, keep the phone near the stove, and press **Stop and make the recipe** when they finish. The browser records webm (Chrome, Edge, Android), m4a (Safari, iPhone) or ogg (Firefox), and Amazon Transcribe reads all three. The live site on Vercel takes recordings of up to 8 minutes, because Vercel stops a request after 5 minutes and the whole job runs inside one. Until a job finishes, the page shows the baby corn recipe and voice clips in `frontend/sample/`. After a recipe is on the page, use **Ask about this recipe**. The answer appears as text. Press **Hear the answer** to hear it in Amazon Polly's Kajal voice, or **Hear the cook say it** when the answer is about one step. Sample questions use the timed transcript in `backend/sample_transcript.txt`.
 
 You can also run the same pipeline from the command line:
 
@@ -106,7 +111,7 @@ Recordings, fonts and libraries, with links and licences, are in [docs/credits.m
 ## AI tools used
 
 - Claude Code (Claude Opus 5.5)
-- Grok 4.7 / Grok Build
+- Cursor's agent with Grok 4.7 / Grok Build
 
 ## Licence
 

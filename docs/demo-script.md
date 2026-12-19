@@ -2,32 +2,17 @@
 
 This file is a filming outline. This repository does not contain a demo video.
 
-Film the real page at http://localhost:8000 after `uvicorn backend.app:app`. Do not invent AWS screenshots.
+Film the live site, https://andaaz-se-amber.vercel.app, or the local page after `uvicorn backend.app:app`. AWS has to be visible on screen, so film the real AWS console or terminal for the AWS part. Do not use mock screenshots.
 
-Saved command-line jobs already exist on this machine under `output/`. `samples/` and `output/` are gitignored.
-
-Until a job finishes, the page shows the baby corn sample in `frontend/sample/`. That sample is pipeline output: the recipe matches `output/20261219-095213-40b94f`, and the 39 clips are the same files. You can tap a step, switch **Plain English** / **Cook's words**, point out a wavy vague amount, and ask a question about the recipe. Say that the sample came from the command-line pipeline.
-
-A finished browser-path job already exists: `http://localhost:8000/#job=20261219-094844-a7aa3e`. That job uploaded the Kannada halwa recording through the same API the page uses and finished as "Dragon Fruit Halwa" with 10 steps and 10 clips.
-
-Demo audio, if the local files are present:
-
-- `samples/baby-corn-manchurian/clip.m4a`, with **Hindi, English or both**
-- `samples/dragon-fruit-halwa/clip.m4a`, with **Kannada**
+The best recording for the video is a real one: a family member making a winter dish (gajar ka halwa, ellu bella, til ladoo), recorded with **Record while they cook** on a phone. Get their permission to show it. Keep it under 8 minutes for the live site. If you can't record one, use a sample recording from `docs/credits.md`, with its credit on screen.
 
 | Time | Show |
 |---|---|
-| 0:00 to 0:20 | The problem: family recipes arrive as speech, with amounts like "thoda sa" and cues like how the food should look. Play a short clip from one of the CC BY 3.0 sample recordings if you have it locally. |
-| 0:20 to 0:40 | The idea: upload that recording and get steps a first-timer can follow. On the page, show the language choice: **Hindi, English or both**, or **Kannada**. Mention that Kannada is a separate option. |
-| 0:40 to 1:50 | Show the upload controls, then open the finished job `http://localhost:8000/#job=20261219-094844-a7aa3e` rather than waiting through Transcribe on camera. Show **Dragon Fruit Halwa**, tap a step and hear the cook, point out the wavy `swalpa` salt, **Things to ask the cook**, and the **Plain English** / **Cook's words** switch. You can also show the baby corn sample, **Ask about this recipe**, and **Hear the answer** in the Polly voice. |
-| 1:50 to 2:30 | AWS on screen (required), only from a real console or terminal: S3 objects for the upload, transcript, recipe and clips; the Transcribe job and its language setting; the Strands agent code; one architecture slide. TODO: capture these from a real run. Local `output/` folders show transcript, recipe and clips, but they are not AWS console screenshots. |
-| 2:30 to 2:55 | What's next: recording in the browser, photos for cues, other spoken how-tos. |
-| End card | Repo link and name |
+| 0:00 to 0:20 | The problem: every winter there is a dish only one person in the family can make, and they measure by feel ("thoda sa", "jab tak rang badal jaaye"). |
+| 0:20 to 0:50 | On a phone, open the site, press **Record while they cook**, show the timer and the cook talking, then **Stop and make the recipe**. Show the progress steps: uploading, writing down what the cook says, turning it into steps, cutting voice clips. |
+| 0:50 to 1:50 | The finished recipe: tap a step to hear the cook say it, switch **Read in** to Hindi or Kannada, point out a vague amount kept in the cook's words, then open **Questions** and press **Send these questions on WhatsApp**. Ask one question under **Ask about this recipe** and press **Hear the answer** (Amazon Polly). |
+| 1:50 to 2:35 | AWS on screen, from the real console: the S3 bucket with the upload, transcript, recipe and clips for this job; the Amazon Transcribe job with its language setting; the Bedrock model in the code (`backend/agent.py`, Strands Agents); Polly. Mention that Vercel reaches AWS through an IAM role with no stored keys. |
+| 2:35 to 2:55 | What's next: the cook answers the questions by voice note, and longer recordings run as a queued job. |
+| End card | Repo link, live link and the name |
 
-Saved jobs you can open while filming, after reading the recipe in each folder:
-
-- `output/20261219-084705-daa267`: baby corn, 23 steps. Several steps last longer than 8 seconds, and the clips are capped at 8 seconds.
-- `output/20261219-085112-52dffe`: Dragon Fruit Halwa, 8 steps, Kannada.
-- `output/20261219-085112-bcae25`: baby corn, 26 steps, rebuilt from the earlier baby corn transcript.
-- `output/20261219-095213-40b94f`: baby corn, 39 steps, rebuilt from the same transcript. This is the recipe now shown as the page sample.
-- Web job `20261219-094844-a7aa3e`: Dragon Fruit Halwa, 10 steps, opened at `http://localhost:8000/#job=20261219-094844-a7aa3e`.
+If a job is slow on camera, cut to the finished recipe instead of waiting. A job from a 1-minute recording took under a minute on the live site; a 6-minute one took about 3 minutes 15 seconds.

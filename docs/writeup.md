@@ -8,11 +8,13 @@ The Winter Hacks card for this problem:
 
 > Record your dadi making gajar ka halwa and turn her running commentary into a recipe a first-timer can follow. Keep the cues that matter, like how the carrots should look before the milk goes in.
 
-Andaaz Se is for the person who has that recording, or who can make one, and then has to cook from it.
+Winter makes this urgent. The festive dishes come round once a year: gajar ka halwa when the red carrots arrive, ellu bella and sakkare acchu for Sankranti, plum cake for Christmas, til ladoo for Lohri. Often one person in the family makes them, and everyone else only eats them. The season is when that person is in the kitchen and the family is home, so it is the one time a year to record them.
+
+Andaaz Se is for the person who has that recording, or who can stand in the kitchen with a phone and make one, and then has to cook from it next year.
 
 ## What it does
 
-You upload a recording of someone cooking and talking. The page accepts mp3, m4a, wav or mp4 files of up to 15 minutes and under 200 MB. You choose **Hindi, English or both**, or **Kannada**.
+You record the cook on a phone while they cook, with **Record while they cook**, or you add a recording you already have. The page accepts mp3, m4a, wav or mp4 files of up to 20 minutes and under 200 MB, plus the webm, m4a or ogg recording the browser makes. The live site on Vercel takes up to 8 minutes, because Vercel stops a request after 5 minutes and the whole job runs inside one. While recording, the page keeps the screen awake and shows a timer. You choose **Hindi, English or both**, or **Kannada**.
 
 The app then:
 
@@ -22,7 +24,7 @@ The app then:
 - cuts a short voice clip from the original recording for each step
 - shows the recipe in the browser
 
-On the recipe page you can tap a step to hear the cook say it. You can switch between **Plain English** and **Cook's words**. Vague amounts stay in the cook's words, get a wavy mark, and may carry a highlighted estimate. Missing or unclear amounts become questions under **Things to ask the cook**. Cues the cook gave, such as look, heat or time, appear on the step when they were said. You can also ask a question about the recipe. The answer is shown as text, can be heard with **Hear the answer** in Amazon Polly's Kajal voice, and stays inside what the cook said. When the answer is about one step, **Hear the cook say it** plays that step's clip. Sample questions use the timed transcript in `backend/sample_transcript.txt`.
+On the recipe page you can tap a step to hear the cook say it. **Read in** shows the recipe in English, Hindi or Kannada, and **Sheet** or **Steps** switches between a printable sheet and one step at a time. Vague amounts stay in the cook's words and may carry a highlighted estimate. An amount the cook never said reads "amount not said", or is marked "assumed" when the recipe needs a guess. Missing or unclear amounts become questions under **Ask the cook**. **Send these questions on WhatsApp** opens WhatsApp with the questions and a link to the recipe, so the cook can answer from their own phone. Cues the cook gave, such as look, heat or time, appear on the step when they were said. You can also ask a question about the recipe. The answer is shown as text, can be heard with **Hear the answer** in Amazon Polly's Kajal voice, and stays inside what the cook said. When the answer is about one step, **Hear the cook say it** plays that step's clip. Sample questions use the timed transcript in `backend/sample_transcript.txt`.
 
 Until a job finishes, the page shows the recipe and clips in `frontend/sample/`. That sample is the baby corn pipeline output from `output/20261219-095213-40b94f`: the same 39-step recipe, and the same 39 clip files.
 
@@ -45,6 +47,8 @@ A later web job, `20261219-094844-a7aa3e`, uploaded the Kannada halwa recording 
 These notes describe the saved files and that web job. They are not a tasting test.
 
 ## How it's built
+
+The live site runs on Vercel. Vercel signs in to AWS with OIDC and takes an IAM role that can use only the demo bucket, Transcribe, the Bedrock model and Polly (`deploy/vercel-iam-policy.json`). No AWS keys are stored in Vercel. A job that outlives Vercel's 5-minute limit is reported as failed with a message to try a shorter recording, instead of showing "writing" for ever.
 
 The browser talks to a FastAPI app (`uvicorn backend.app:app`). The page asks for a presigned S3 upload URL, puts the file in the bucket, then starts a job. The server reports progress as transcribing, writing, then clipping. When the job is done, the page loads the recipe and short-lived links to the voice clips.
 
@@ -78,7 +82,8 @@ The Winter Hacks brief also names a harder cue: lining up what the cook says wit
 
 ## What I'd do next
 
-- Let someone record in the browser, instead of only uploading a file.
+- Let the cook answer the WhatsApp questions by voice note, and fold the answers back into the recipe.
+- Run long recordings as a queued job, so the live site can take recordings longer than 8 minutes.
 - Add photos for visual cues the microphone cannot capture.
 - Support other spoken how-tos, not only recipes.
 - Handle mixed Kannada if Transcribe later supports detecting it with other languages.
@@ -90,4 +95,4 @@ See [credits.md](credits.md).
 ## AI tools used
 
 - Claude Code (Claude Opus 5.5)
-- Grok 4.7 / Grok Build
+- Cursor's agent with Grok 4.7 / Grok Build
