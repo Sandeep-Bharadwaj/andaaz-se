@@ -1,5 +1,7 @@
 # Secrets and local settings
 .env
+.env.local
+.vercel
 .claude/
 
 # Python
@@ -10,3 +12,6 @@ __pycache__/
 # Recordings and generated files (credits for test clips are in docs/credits.md)
 samples/
 output/
+
+.vercel
+.env*

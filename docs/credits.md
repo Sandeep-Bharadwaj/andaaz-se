@@ -37,5 +37,6 @@ The page loads both from Google Fonts.
 | [FFmpeg](https://ffmpeg.org/) | Cutting a voice clip for each step and reading recording length | GPL-3.0-or-later for the Windows build bundled here (`ffmpeg -L` reports GPL version 3 or later) |
 | [pytest](https://github.com/pytest-dev/pytest) | Tests | MIT |
 | [HTTPX](https://github.com/encode/httpx) | FastAPI TestClient in tests | BSD-3-Clause |
+| Amazon Polly | Speaking recipe answers | AWS service |
 
 TODO: confirm the FFmpeg licence on macOS and Linux. imageio-ffmpeg downloads a platform-specific binary, and only the Windows build in this workspace was checked.

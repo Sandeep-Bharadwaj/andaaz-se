@@ -1,0 +1,180 @@
+{
+  "title": "Dragon Fruit Halwa",
+  "servings": "this large batch (assumed)",
+  "ingredients": [
+    {
+      "name": "Dragon fruit pulp (dragon fruit pulp)",
+      "spoken_quantity": "hadinaaroovare kg",
+      "estimate": "16.5 kg",
+      "vague": false
+    },
+    {
+      "name": "Ghee (tuppa)",
+      "spoken_quantity": "ondu litre nashtu, sumaarashtu",
+      "estimate": "about 1 litre",
+      "vague": false
+    },
+    {
+      "name": "Desiccated coconut (kobbari turi / desiccated coconut powder)",
+      "spoken_quantity": null,
+      "estimate": "about 1 to 1.5 kg for this batch (assumed)",
+      "vague": false,
+      "assumed": true
+    },
+    {
+      "name": "Sugar (sakkare)",
+      "spoken_quantity": "ondu aidu kg ashtu",
+      "estimate": "about 5 kg",
+      "vague": false
+    },
+    {
+      "name": "Salt (uppu)",
+      "spoken_quantity": "ruchige takka uppu swalpa",
+      "estimate": "a pinch to 1 tsp for this big batch (estimate)",
+      "vague": true
+    },
+    {
+      "name": "Cashew nuts, broken (geru beeja)",
+      "spoken_quantity": null,
+      "estimate": "about 200 to 300 g (assumed)",
+      "vague": false,
+      "assumed": true
+    },
+    {
+      "name": "Butter paper, to line the setting tray (butter paper)",
+      "spoken_quantity": null,
+      "estimate": "enough to line the tray (assumed)",
+      "vague": false,
+      "assumed": true
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "instruction": "Cut the dragon fruit and make it into a pulp.",
+      "original_words": "dragon fruit ella kadedu pulp maadi aayitu nodi eradu paatradalli pulp ready aagide",
+      "cue": null,
+      "time_hint": null,
+      "heat": null,
+      "vague_notes": [],
+      "start_s": 92.4,
+      "end_s": 99.3
+    },
+    {
+      "n": 2,
+      "instruction": "Put the pulp in a large pan with the ghee and cook it.",
+      "original_words": "idanneega tuppadalliye beyalikke haakuvudu",
+      "cue": "the pulp and ghee start to boil nicely",
+      "time_hint": "about 15 min",
+      "heat": null,
+      "vague_notes": [],
+      "start_s": 135.8,
+      "end_s": 138.0
+    },
+    {
+      "n": 3,
+      "instruction": "Add the desiccated coconut to the boiling pulp.",
+      "original_words": "innega naavu entha maadutteve anta heli desiccated coconut idakke haakuvudu",
+      "cue": null,
+      "time_hint": null,
+      "heat": null,
+      "vague_notes": [],
+      "start_s": 150.8,
+      "end_s": 153.5
+    },
+    {
+      "n": 4,
+      "instruction": "Keep cooking on medium heat, stirring, until the moisture has dried off. Do this before you add the sugar.",
+      "original_words": "sariyaagi pase haarabeku sakkare haakuva munche tengina turiyannu haakida mele benki saadhaarana medium flame alli irabeku",
+      "cue": "the moisture is gone and the coconut is fully mixed in",
+      "time_hint": "about 1 hour of boiling in total so far",
+      "heat": "medium",
+      "vague_notes": [],
+      "start_s": 163.6,
+      "end_s": 170.7
+    },
+    {
+      "n": 5,
+      "instruction": "Add the sugar and stir it in.",
+      "original_words": "adakke eega sakkare haakutta iddene ondu aidu kg ashtu untu idaralli hadinaaroovare kg pulp ittu",
+      "cue": null,
+      "time_hint": null,
+      "heat": null,
+      "vague_notes": [],
+      "start_s": 182.4,
+      "end_s": 187.4
+    },
+    {
+      "n": 6,
+      "instruction": "Add a little salt. The cook says it brings out the flavour.",
+      "original_words": "ruchige takka uppu swalpa",
+      "cue": null,
+      "time_hint": null,
+      "heat": null,
+      "vague_notes": [
+        "'Swalpa uppu' (a little salt) for 16.5 kg of pulp is probably a pinch to about 1 tsp (estimate). It should bring out the flavour without tasting salty."
+      ],
+      "start_s": 190.8,
+      "end_s": 192.4
+    },
+    {
+      "n": 7,
+      "instruction": "Once the sugar has turned syrupy, add the broken cashews and mix.",
+      "original_words": "ideega paaka aagutta untu muridittantha geru beejavannu haakikollu",
+      "cue": "the halwa looks glossy and the colour stays a deep dark red",
+      "time_hint": null,
+      "heat": null,
+      "vague_notes": [],
+      "start_s": 202.9,
+      "end_s": 206.1
+    },
+    {
+      "n": 8,
+      "instruction": "When the halwa is done, take it off the heat and spread it in a tray lined with butter paper.",
+      "original_words": "paakella aadamele eega tegedu ittare hege haakikolluvudu butter paper haakikolluvudu",
+      "cue": null,
+      "time_hint": null,
+      "heat": null,
+      "vague_notes": [],
+      "start_s": 224.6,
+      "end_s": 229.0
+    },
+    {
+      "n": 9,
+      "instruction": "Leave the halwa until it has cooled completely.",
+      "original_words": "halavella eega sariyaagi tanidide maga idanna pannu hodedu nodi",
+      "cue": "it is fully cool and set",
+      "time_hint": null,
+      "heat": null,
+      "vague_notes": [],
+      "start_s": 282.4,
+      "end_s": 285.6
+    },
+    {
+      "n": 10,
+      "instruction": "Cut the set halwa into pieces. It tastes better the longer it cools.",
+      "original_words": "halavella tundu maadi aayitu. olle colour bandide",
+      "cue": "the pieces hold their shape and you can see the cashews and dragon fruit seeds",
+      "time_hint": null,
+      "heat": null,
+      "vague_notes": [],
+      "start_s": 312.2,
+      "end_s": 315.8
+    }
+  ],
+  "questions_for_cook": [
+    "How much desiccated coconut did you add for 16.5 kg of pulp?",
+    "How many cashews did you use?",
+    "How much salt is 'swalpa' for this batch?",
+    "How did you make the pulp: blender or mashed? Did you keep the seeds?",
+    "Did all the ghee go in at the start, or did you add it bit by bit?",
+    "What heat did you use for the first stage, before the coconut went in?",
+    "After the sugar went in, how long did you cook it, and how do you know the halwa is done (leaves the sides of the pan, thick and glossy)?",
+    "How thick should the halwa be spread on the butter paper, and how long should it cool before cutting?",
+    "At 282 seconds the transcript says 'pannu hodedu nodi'. What did you mean here (cut it, press it, tap it)?",
+    "For a home batch, can the recipe be scaled down evenly, for example 1.65 kg pulp, about 100 ml ghee and about 500 g sugar?"
+  ],
+  "language_mix": {
+    "kn-IN": 1.0
+  }
+}

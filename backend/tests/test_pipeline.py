@@ -30,8 +30,8 @@ TRANSCRIPT = {
 
 RECIPE = WrittenRecipe(
     title="Ghee",
-    servings=None,
-    ingredients=[{"name": "ghee", "spoken_quantity": None, "estimate": None, "vague": False}],
+    servings="2 to 3 people (assumed)",
+    ingredients=[{"name": "ghee", "spoken_quantity": None, "estimate": "about 1 tbsp (assumed)", "vague": False, "assumed": True}],
     steps=[
         {
             "n": 1,

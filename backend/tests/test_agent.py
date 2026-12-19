@@ -31,8 +31,8 @@ def step(n: int, start_s: float, end_s: float) -> dict:
 
 GOOD = {
     "title": "Gajar ka halwa",
-    "servings": None,
-    "ingredients": [{"name": "ghee", "spoken_quantity": "thoda sa", "estimate": "1 to 2 tbsp (estimate)", "vague": True}],
+    "servings": "2 to 3 people (assumed)",
+    "ingredients": [{"name": "ghee", "spoken_quantity": "thoda sa", "estimate": "1 to 2 tbsp (estimate)", "vague": True, "assumed": False}],
     "steps": [step(1, 12.4, 18.9), step(2, 20.1, 24.0)],
     "questions_for_cook": ["How much ghee?"],
 }
@@ -80,8 +80,8 @@ def test_agent_reads_the_timed_transcript():
         ({"steps": [step(1, 12.4, 13.0)]}, "at least 2 seconds"),
         ({"steps": [step(1, 13.0, 18.9)]}, "from the transcript lines"),
         (
-            {"ingredients": [{"name": "ghee", "spoken_quantity": None, "estimate": "2 tbsp", "vague": False}]},
-            "the cook gave no amount",
+                {"ingredients": [{"name": "ghee", "spoken_quantity": None, "estimate": None, "vague": False}]},
+                "mark it assumed",
         ),
     ],
 )

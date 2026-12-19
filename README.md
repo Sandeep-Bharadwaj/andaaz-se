@@ -56,7 +56,9 @@ cp .env.example .env          # then set S3_BUCKET in .env
 
 If you use a named AWS profile, set `AWS_PROFILE` in `.env`. `.env.example` shows `AWS_PROFILE=andaaz-se-business` as an example. Use the profile name from your own AWS config.
 
-The AWS identity you sign in with needs to list, read and write that bucket, run Transcribe jobs, and call the Bedrock model named in `MODEL_ID`. If `MODEL_ID` is empty, the app uses `global.anthropic.claude-opus-5-5`. The page uploads the recording straight to S3 and later plays clips from S3, so the bucket needs CORS that allows `PUT` and `GET` from the page origin, for example `http://localhost:8000`.
+The AWS identity you sign in with needs to list, read and write that bucket, run Transcribe jobs, call the Bedrock model named in `MODEL_ID`, and synthesize speech with Amazon Polly. If `MODEL_ID` is empty, the app uses `global.anthropic.claude-opus-5-5`. The page uploads the recording straight to S3 and later plays clips from S3, so the bucket needs CORS that allows `PUT` and `GET` from the page origin, for example `http://localhost:8000` or the Vercel site URL.
+
+The site allows 10 AWS requests per day for everyone together. That count covers starting a recipe, asking a question, and hearing an answer. Checking job progress does not count.
 
 `imageio-ffmpeg` brings its own ffmpeg binary, so you do not need a separate ffmpeg install.
 
@@ -68,7 +70,7 @@ Start the web app from the repository root, then open http://localhost:8000.
 uvicorn backend.app:app
 ```
 
-On the page, choose **Hindi, English or both**, or **Kannada**. Then choose an mp3, m4a, wav or mp4 recording of up to 15 minutes and under 200 MB, and press **Make the recipe**. Until a job finishes, the page shows the baby corn recipe and voice clips in `frontend/sample/`. After a recipe is on the page, use **Ask about this recipe**. The answer appears as text and is read aloud.
+On the page, choose the language the cook is speaking, and whether English is mixed in. Then choose an mp3, m4a, wav or mp4 recording of up to 20 minutes and under 200 MB, and press **Make the recipe**. Until a job finishes, the page shows the baby corn recipe and voice clips in `frontend/sample/`. After a recipe is on the page, use **Ask about this recipe**. The answer appears as text. Press **Hear the answer** to hear it in Amazon Polly's Kajal voice, or **Hear the cook say it** when the answer is about one step. Sample questions use the timed transcript in `backend/sample_transcript.txt`.
 
 You can also run the same pipeline from the command line:
 
@@ -94,6 +96,7 @@ Run the tests with `pytest`. They don't need AWS.
 | Amazon S3 | Stores recordings, transcripts, voice clips and recipes |
 | Amazon Transcribe | Turns Hindi, English, mixed Hindi-English, or Kannada speech into text with a time for every word |
 | Amazon Bedrock | Runs the model that the recipe agent calls |
+| Amazon Polly | Speaks recipe answers in Indian English with the Kajal generative voice |
 | Strands Agents | AWS open-source agent framework that writes the recipe |
 
 ## Credits

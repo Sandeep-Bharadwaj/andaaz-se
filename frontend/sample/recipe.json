@@ -3,7 +3,7 @@
   "status": "done",
   "recipe": {
     "title": "Crispy Chilli Baby Corn (Indo-Chinese starter)",
-    "servings": null,
+    "servings": "2 to 3 people (assumed)",
     "ingredients": [
       {
         "name": "baby corn",
@@ -14,14 +14,16 @@
       {
         "name": "water, for boiling the baby corn (paani)",
         "spoken_quantity": null,
-        "estimate": null,
-        "vague": false
+        "estimate": "about 1 litre (assumed)",
+        "vague": false,
+        "assumed": true
       },
       {
         "name": "salt, for the boiling water (namak)",
         "spoken_quantity": null,
-        "estimate": null,
-        "vague": false
+        "estimate": "about 1 tsp (assumed)",
+        "vague": false,
+        "assumed": true
       },
       {
         "name": "salt, extra, for the boiled baby corn (namak)",
@@ -44,8 +46,9 @@
       {
         "name": "Kashmiri red chilli powder (Kashmiri lal mirch powder)",
         "spoken_quantity": null,
-        "estimate": null,
-        "vague": false
+        "estimate": "about 1/2 tsp (assumed)",
+        "vague": false,
+        "assumed": true
       },
       {
         "name": "cornflour (cornstarch), for the coating",
@@ -62,8 +65,9 @@
       {
         "name": "oil, for deep frying (tel)",
         "spoken_quantity": null,
-        "estimate": null,
-        "vague": false
+        "estimate": "about 2 cups (assumed)",
+        "vague": false,
+        "assumed": true
       },
       {
         "name": "oil, for the sauce (tel)",
@@ -152,8 +156,9 @@
       {
         "name": "spring onion, for garnish (optional)",
         "spoken_quantity": null,
-        "estimate": null,
-        "vague": false
+        "estimate": "1 to 2 stalks (assumed)",
+        "vague": false,
+        "assumed": true
       }
     ],
     "steps": [

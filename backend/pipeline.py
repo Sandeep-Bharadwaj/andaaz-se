@@ -30,7 +30,7 @@ from backend.transcribe import (
     wait_for_job,
 )
 
-MAX_MINUTES = 15
+MAX_MINUTES = 20
 
 
 class RecordingProblem(Exception):

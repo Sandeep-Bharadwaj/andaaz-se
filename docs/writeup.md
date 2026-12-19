@@ -22,7 +22,7 @@ The app then:
 - cuts a short voice clip from the original recording for each step
 - shows the recipe in the browser
 
-On the recipe page you can tap a step to hear the cook say it. You can switch between **Plain English** and **Cook's words**. Vague amounts stay in the cook's words, get a wavy mark, and may carry a highlighted estimate. Missing or unclear amounts become questions under **Things to ask the cook**. Cues the cook gave, such as look, heat or time, appear on the step when they were said. You can also ask a question about the recipe. The answer is shown as text and read aloud, and it stays inside what the cook said.
+On the recipe page you can tap a step to hear the cook say it. You can switch between **Plain English** and **Cook's words**. Vague amounts stay in the cook's words, get a wavy mark, and may carry a highlighted estimate. Missing or unclear amounts become questions under **Things to ask the cook**. Cues the cook gave, such as look, heat or time, appear on the step when they were said. You can also ask a question about the recipe. The answer is shown as text, can be heard with **Hear the answer** in Amazon Polly's Kajal voice, and stays inside what the cook said. When the answer is about one step, **Hear the cook say it** plays that step's clip. Sample questions use the timed transcript in `backend/sample_transcript.txt`.
 
 Until a job finishes, the page shows the recipe and clips in `frontend/sample/`. That sample is the baby corn pipeline output from `output/20261219-095213-40b94f`: the same 39-step recipe, and the same 39 clip files.
 
@@ -57,6 +57,7 @@ The same pipeline can run from the command line with `python -m backend.pipeline
 | Timed segments | Words from Transcribe are grouped into short lines, split on sentence ends, long pauses, or length, so each line can fit a voice clip |
 | Strands Agents on Amazon Bedrock | Reads the timed transcript and returns a structured recipe. Pydantic checks the recipe. If a rule fails, the agent can correct itself, up to three attempts |
 | ffmpeg, via imageio-ffmpeg | Cuts a 2 to 8 second clip around each step |
+| Amazon Polly | Speaks a recipe answer in Indian English. Kajal's generative voice is used first, then the neural voice if generative is unavailable |
 | FastAPI and the static page in `frontend/` | Upload, progress and the recipe view |
 
 The recipe schema keeps the cook's spoken quantity, an optional estimate, and a `vague` flag. The agent prompt tells the model never to invent an exact amount the cook did not say. Step start and end times must be copied from the transcript lines. Each step must last at most 8 seconds.

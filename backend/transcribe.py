@@ -3,6 +3,8 @@
 import time
 from pathlib import Path
 
+from backend.languages import check_languages
+
 # Everything a Transcribe batch job accepts
 MEDIA_FORMATS = {"amr", "flac", "m4a", "mp3", "mp4", "ogg", "wav", "webm"}
 
@@ -21,11 +23,10 @@ def transcript_key(job_id: str) -> str:
 def start_job(client, bucket: str, job_id: str, recording_key: str, languages: list[str]) -> None:
     """Start a batch job that writes its transcript to our own bucket.
 
-    One language starts a single-language job. Kannada (kn-IN) needs that,
-    because Transcribe can't detect it in a mixed-language recording.
+    One language starts a single-language job. Several languages use mixed
+    identification, which only works for languages Transcribe can detect together.
     """
-    if "kn-IN" in languages and languages != ["kn-IN"]:
-        raise ValueError("Kannada has to be the only language")
+    languages = check_languages(languages)
     if len(languages) == 1:
         language_settings = {"LanguageCode": languages[0]}
     else:

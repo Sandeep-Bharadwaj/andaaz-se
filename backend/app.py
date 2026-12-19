@@ -7,33 +7,39 @@ POST /upload-url   {"filename": "halwa.m4a"}
 POST /jobs         {"job_id", "languages": ["en-IN", "hi-IN"]}
                    -> {"job_id"}: starts processing the uploaded file
 GET  /jobs/{id}    -> {"status": "transcribing" | "writing" | "clipping"}
-                   -> {"status": "done", "recipe": Recipe, "clips": {"1": url, "2": url}}
+                   -> {"status": "done", "recipe": Recipe, "clips": {"1": url, "2": url}, "recording": url}
                    -> {"status": "failed", "error": "a message the cook can act on"}
                    -> 404 if there is no such job
 POST /jobs/{id}/ask {"question"}
                    -> {"answer", "step"}: a grounded answer about that recipe
 POST /sample/ask    {"question"}
                    -> {"answer", "step"}: a grounded answer about the sample recipe
+POST /speak         {"text"}
+                   -> audio/mpeg: the answer spoken by Amazon Polly
 """
 
 import json
 import logging
+import os
 import re
 import tempfile
 import threading
 from pathlib import Path
-from typing import Literal
 
 import boto3
 from botocore.config import Config
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from botocore.exceptions import ClientError
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
-from backend import config
+from backend import config, ratelimit
 from backend.agent import answer_question
-from backend.pipeline import RecordingProblem, clip_key, make_recipe, new_job_id, recipe_key
+from backend.languages import catalog, check_languages
+from backend.pipeline import RecordingProblem, clip_key, make_recipe, new_job_id, recipe_key, recording_seconds
 from backend.segments import build_segments
+from backend.speak import synthesize
 from backend.transcribe import transcript_key
 
 JOB_ID = r"\d{8}-\d{6}-[0-9a-f]{6}"
@@ -50,9 +56,63 @@ CONTENT_TYPES = {
 app = FastAPI(title="Andaaz Se")
 s3 = boto3.client("s3", region_name=config.AWS_REGION, config=Config(signature_version="s3v4"))
 
-# How each job started by this server is doing. Finished recipes are read from S3, so their links outlive a restart.
+# How each job started by this server is doing. Status is also written to S3 so another server can follow it.
 jobs: dict[str, dict] = {}
 jobs_lock = threading.Lock()
+
+
+def job_status_key(job_id: str) -> str:
+    return f"jobs/{job_id}.json"
+
+
+def set_job(job_id: str, payload: dict) -> None:
+    jobs[job_id] = payload
+    if not config.S3_BUCKET:
+        return
+    try:
+        s3.put_object(
+            Bucket=config.S3_BUCKET,
+            Key=job_status_key(job_id),
+            Body=json.dumps(payload).encode(),
+            ContentType="application/json",
+        )
+    except Exception:
+        logging.exception("Could not save status for job %s", job_id)
+
+
+def read_job(job_id: str) -> dict | None:
+    current = jobs.get(job_id)
+    if current:
+        return current
+    if not config.S3_BUCKET or not re.fullmatch(JOB_ID, job_id):
+        return None
+    try:
+        return json.load(s3.get_object(Bucket=config.S3_BUCKET, Key=job_status_key(job_id))["Body"])
+    except s3.exceptions.NoSuchKey:
+        return None
+    except (ClientError, json.JSONDecodeError, KeyError, TypeError):
+        return None
+
+
+@app.middleware("http")
+async def limit_daily_requests(request: Request, call_next):
+    try:
+        store = s3 if config.S3_BUCKET and os.getenv("VERCEL") else None
+        ratelimit.enforce(request, store, config.S3_BUCKET if store else None)
+    except HTTPException as error:
+        return JSONResponse({"detail": error.detail}, status_code=error.status_code)
+    return await call_next(request)
+
+
+@app.get("/limit")
+def daily_limit() -> dict:
+    store = s3 if config.S3_BUCKET and os.getenv("VERCEL") else None
+    return ratelimit.status(store, config.S3_BUCKET if store else None)
+
+
+@app.get("/languages")
+def spoken_languages() -> dict:
+    return {"languages": catalog()}
 
 
 class NewUpload(BaseModel):
@@ -62,15 +122,32 @@ class NewUpload(BaseModel):
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=400)
 
+    @model_validator(mode="after")
+    def question_has_words(self):
+        self.question = self.question.strip()
+        if not self.question:
+            raise ValueError("Ask a question.")
+        return self
+
+
+class Spoken(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def text_has_words(self):
+        self.text = self.text.strip()
+        if not self.text:
+            raise ValueError("Nothing to speak.")
+        return self
+
 
 class NewJob(BaseModel):
     job_id: str = Field(pattern=f"^{JOB_ID}$")
-    languages: list[Literal["en-IN", "hi-IN", "kn-IN"]] = Field(min_length=1)
+    languages: list[str] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def kannada_stays_on_its_own(self):
-        if "kn-IN" in self.languages and self.languages != ["kn-IN"]:
-            raise ValueError("Kannada has to be the only language")
+    def languages_are_supported(self):
+        self.languages = check_languages(self.languages)
         return self
 
 
@@ -112,14 +189,14 @@ def start(job: NewJob, background: BackgroundTasks) -> dict:
         raise HTTPException(400, "That recording is too large. Use a file under 200 MB.")
     try:
         s3.head_object(Bucket=config.S3_BUCKET, Key=recipe_key(job.job_id))
-        jobs[job.job_id] = {"status": "done"}
+        set_job(job.job_id, {"status": "done"})
         return {"job_id": job.job_id}
     except s3.exceptions.ClientError:
         pass
     with jobs_lock:
-        current = jobs.get(job.job_id)
+        current = read_job(job.job_id)
         if current is None or current["status"] == "failed":
-            jobs[job.job_id] = {"status": "transcribing"}
+            set_job(job.job_id, {"status": "transcribing"})
             background.add_task(work, job.job_id, uploads[0]["Key"], job.languages)
     return {"job_id": job.job_id}
 
@@ -129,46 +206,69 @@ def work(job_id: str, recording_key: str, languages: list[str]) -> None:
         with tempfile.TemporaryDirectory() as folder:
             recording = Path(folder) / Path(recording_key).name
             s3.download_file(config.S3_BUCKET, recording_key, str(recording))
-            make_recipe(job_id, recording, recording_key, languages, Path(folder), lambda stage: jobs[job_id].update(status=stage))
-        jobs[job_id] = {"status": "done"}
+            make_recipe(job_id, recording, recording_key, languages, Path(folder), lambda stage: set_job(job_id, {"status": stage}))
+        set_job(job_id, {"status": "done"})
     except RecordingProblem as problem:
-        jobs[job_id] = {"status": "failed", "error": str(problem)}
+        set_job(job_id, {"status": "failed", "error": str(problem)})
     except Exception:
         logging.exception("Job %s failed", job_id)
-        jobs[job_id] = {"status": "failed", "error": "Something went wrong on our side. Try again in a minute."}
+        set_job(job_id, {"status": "failed", "error": "Something went wrong on our side. Try again in a minute."})
 
 
 @app.get("/jobs/{job_id}")
 def status(job_id: str) -> dict:
-    if job_id in jobs and jobs[job_id]["status"] != "done":
-        return jobs[job_id]
+    current = read_job(job_id)
+    if current and current["status"] != "done":
+        return current
     if not re.fullmatch(JOB_ID, job_id):
         raise HTTPException(404)
     try:
         recipe = json.load(s3.get_object(Bucket=config.S3_BUCKET, Key=recipe_key(job_id))["Body"])
         clips = {step["n"]: link(clip_key(job_id, step["n"])) for step in recipe["steps"]}
+        uploads = s3.list_objects_v2(Bucket=config.S3_BUCKET, Prefix=f"uploads/{job_id}/").get("Contents") or []
+        recording = link(uploads[0]["Key"]) if uploads else None
     except s3.exceptions.NoSuchKey:
         raise HTTPException(404) from None
     except (s3.exceptions.ClientError, KeyError, TypeError, json.JSONDecodeError):
         raise HTTPException(500, "Something went wrong on our side. Try again in a minute.") from None
-    return {"status": "done", "job_id": job_id, "recipe": recipe, "clips": clips}
+    return {"status": "done", "job_id": job_id, "recipe": recipe, "clips": clips, "recording": recording}
+
+
+TRANSCRIPT_UNAVAILABLE = "(transcript unavailable, use the recipe and the cook words on each step)"
+SAMPLE_RECIPE = Path(__file__).parent.parent / "frontend" / "sample" / "recipe.json"
+SAMPLE_TRANSCRIPT = Path(__file__).parent / "sample_transcript.txt"
 
 
 def transcript_text(job_id: str) -> str:
     try:
         transcript = json.load(s3.get_object(Bucket=config.S3_BUCKET, Key=transcript_key(job_id))["Body"])
     except s3.exceptions.NoSuchKey:
-        return ""
+        return TRANSCRIPT_UNAVAILABLE
     return "\n".join(str(segment) for segment in build_segments(transcript))
+
+
+def finished_recipe(job_id: str) -> dict:
+    """Load a finished recipe without signing clip links. Q&A does not need those URLs."""
+    current = read_job(job_id)
+    if current and current["status"] != "done":
+        if current["status"] == "failed":
+            raise HTTPException(404)
+        raise HTTPException(400, "Wait until the recipe is ready.")
+    if not re.fullmatch(JOB_ID, job_id):
+        raise HTTPException(404)
+    try:
+        return json.load(s3.get_object(Bucket=config.S3_BUCKET, Key=recipe_key(job_id))["Body"])
+    except s3.exceptions.NoSuchKey:
+        raise HTTPException(404) from None
+    except (s3.exceptions.ClientError, KeyError, TypeError, json.JSONDecodeError):
+        raise HTTPException(500, "Something went wrong on our side. Try again in a minute.") from None
 
 
 @app.post("/jobs/{job_id}/ask")
 def ask_job(job_id: str, question: Question) -> dict:
-    recipe = status(job_id)
-    if recipe.get("status") != "done":
-        raise HTTPException(400, "Wait until the recipe is ready.")
+    recipe = finished_recipe(job_id)
     try:
-        answer = answer_question(question.question, recipe["recipe"], transcript_text(job_id))
+        answer = answer_question(question.question, recipe, transcript_text(job_id))
     except Exception:
         logging.exception("Question for job %s failed", job_id)
         raise HTTPException(500, "Something went wrong on our side. Try again in a minute.") from None
@@ -177,13 +277,24 @@ def ask_job(job_id: str, question: Question) -> dict:
 
 @app.post("/sample/ask")
 def ask_sample(question: Question) -> dict:
-    sample = json.loads((Path(__file__).parent.parent / "frontend" / "sample" / "recipe.json").read_text(encoding="utf-8"))
+    sample = json.loads(SAMPLE_RECIPE.read_text(encoding="utf-8"))
+    transcript = SAMPLE_TRANSCRIPT.read_text(encoding="utf-8")
     try:
-        answer = answer_question(question.question, sample["recipe"])
+        answer = answer_question(question.question, sample["recipe"], transcript)
     except Exception:
         logging.exception("Question for the sample recipe failed")
         raise HTTPException(500, "Something went wrong on our side. Try again in a minute.") from None
     return answer.model_dump()
+
+
+@app.post("/speak")
+def speak(spoken: Spoken) -> Response:
+    try:
+        audio = synthesize(spoken.text)
+    except Exception:
+        logging.exception("Polly speech failed")
+        raise HTTPException(500, "Something went wrong on our side. Try again in a minute.") from None
+    return Response(content=audio, media_type="audio/mpeg")
 
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent.parent / "frontend", html=True))

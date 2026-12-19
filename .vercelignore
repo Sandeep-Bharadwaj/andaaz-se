@@ -1,0 +1,8 @@
+.venv
+samples
+output
+.pytest_cache
+frontend/saved-terracotta
+backend/tests
+.env
+.env.local

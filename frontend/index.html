@@ -4,113 +4,146 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Andaaz Se</title>
-  <meta name="description" content="Record a home cook talking while they cook and get a step-by-step recipe, with their voice on every step.">
+  <meta name="description" content="Add a recording and get a recipe sheet, with the cook's voice on each step.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap">
-  <link rel="stylesheet" href="styles.css?v=qa1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Noto+Sans+Bengali:wght@400..700&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Sans+Gujarati:wght@400..700&family=Noto+Sans+Gurmukhi:wght@400..700&family=Noto+Sans+Kannada:wght@400..700&family=Noto+Sans+Malayalam:wght@400..700&family=Noto+Sans+Oriya:wght@400..700&family=Noto+Sans+Tamil:wght@400..700&family=Noto+Sans+Telugu:wght@400..700&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap">
+  <link rel="stylesheet" href="styles.css?v=paper9">
 </head>
 <body>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-recipes" viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M15 4v3h3"/><path d="M9 11h6M9 14h6M9 17h4"/></symbol>
+    <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-record" viewBox="0 0 24 24"><path d="M4 12h2l2-5 3 10 3-8 2 3h4"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 15h6M10 18h4"/></symbol>
+    <symbol id="i-steps" viewBox="0 0 24 24"><path d="M5 7h2M10 7h9M5 12h2M10 12h9M5 17h2M10 17h9"/></symbol>
+    <symbol id="i-ask" viewBox="0 0 24 24"><path d="M5 6h14v9H9l-4 3z"/><path d="M12 9.2c0-1 .8-1.7 1.8-1.7s1.7.6 1.7 1.5c0 1.4-1.7 1.5-1.7 2.8"/><path d="M13.8 14.2h.1"/></symbol>
+    <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></symbol>
+    <symbol id="i-corn" viewBox="0 0 48 48"><path d="M24 8c6 6 8 14 8 22 0 6-3 10-8 10s-8-4-8-10c0-8 2-16 8-22z"/><path d="M24 14v22M18 20c2 1 4 1 6 0M24 20c2 1 4 1 6 0M17 26c2.5 1 4.5 1 7 0M24 26c2.5 1 4.5 1 7 0"/></symbol>
+    <symbol id="i-halwa" viewBox="0 0 48 48"><path d="M10 22h28l-3 14H13z"/><path d="M14 22c2-6 6-10 10-10s8 4 10 10"/><path d="M18 28h12M20 32h8"/></symbol>
+    <symbol id="i-dish" viewBox="0 0 48 48"><path d="M8 22h32l-4 14H12z"/><path d="M16 22c1-6 5-10 8-10s7 4 8 10"/></symbol>
+  </svg>
+
   <header>
-    <div class="intro">
+    <div class="top">
+      <a class="brand" href="#home">Andaaz Se</a>
+      <nav>
+        <a href="#home"><svg><use href="#i-recipes"/></svg>Recipes</a>
+        <a href="#new"><svg><use href="#i-new"/></svg>New recipe</a>
+      </nav>
+    </div>
+    <div class="hero" id="home-hero">
       <div>
-        <p class="brand">Andaaz Se</p>
-        <h1><span>Record someone cooking.</span> <span>Get a recipe you can follow.</span></h1>
-        <p class="promise">Home cooks measure <q lang="hi-Latn">andaaz se</q>, by feel. Andaaz Se turns what they say into clear steps, marks every guess, and keeps their voice on each step.</p>
+        <h1>Add a recording of someone cooking.</h1>
+        <p class="lede">The recipe keeps the cook’s own amounts, marks every guess, and puts a short voice clip on each step.</p>
       </div>
+      <form id="new" class="maker">
+        <label class="drop" id="file-field">
+          <input id="file" type="file" accept=".mp3,.m4a,.wav,.mp4,audio/*,video/mp4">
+          <span class="button">Choose a recording</span>
+          <span id="chosen">mp3, m4a, wav or mp4</span>
+        </label>
 
-      <section class="card">
-        <p id="status" class="unseen" role="status"></p>
-        <form id="upload">
-          <fieldset>
-            <legend>What is the cook speaking?</legend>
-            <label><input type="radio" name="languages" value="en-IN,hi-IN" checked> Hindi, English or both</label>
-            <label><input type="radio" name="languages" value="kn-IN"> Kannada</label>
-          </fieldset>
+        <label class="field">The cook is speaking
+          <select id="spoken"></select>
+        </label>
+        <label class="choice" id="english-mix-row">
+          <input type="checkbox" id="english-mix" checked>
+          Also English mixed in
+        </label>
+        <p class="hint" id="language-note"></p>
 
-          <div id="drop">
-            <input type="file" id="file" accept=".mp3,.m4a,.wav,.mp4,audio/*,video/mp4">
-            <label for="file" class="button" id="choose">Choose a recording</label>
-            <p id="chosen"></p>
-          </div>
-
-          <button class="button" id="start" hidden>Make the recipe</button>
-          <p class="problem" id="problem" role="alert" hidden></p>
-        </form>
-
-        <div id="progress" hidden>
-          <h2>Making your recipe</h2>
+        <button class="button" type="submit" id="start">Make the recipe</button>
+        <p class="hint" id="hint">A recording of up to 20 minutes that you made, or have permission to use.</p>
+        <p class="hint" id="limit-note">This site allows 10 AWS requests a day for everyone.</p>
+        <p class="problem" id="problem" role="alert" hidden></p>
+        <div class="progress" id="progress" hidden>
+          <p id="status" role="status">Making your recipe</p>
           <ol id="stages"></ol>
-          <p id="waiting"></p>
         </div>
-
-        <div id="done" hidden>
-          <h2>Your recipe is ready</h2>
-          <p>Save this page's link to come back to it.</p>
-          <button class="button" id="see">See the recipe</button>
-          <button class="button quiet" id="again">Start another</button>
-        </div>
-      </section>
+      </form>
     </div>
-
-    <div class="wave-captions" aria-hidden="true">
-      <q lang="hi-Latn">ghee thoda sa…</q>
-      <mark>1 to 2 tbsp (estimate)</mark>
-    </div>
-    <div id="wave" aria-hidden="true"></div>
   </header>
 
-  <main id="recipe" hidden>
-    <div class="title">
-      <p id="source"></p>
-      <h2 id="name"></h2>
-      <p id="facts"></p>
-    </div>
-
-    <aside>
-      <section>
-        <h3>Ingredients</h3>
-        <ul id="ingredients"></ul>
-        <p id="vague-key" hidden><q class="vague">Wavy</q> amounts are the cook's guess. <mark>Highlighted</mark> ones are our estimate.</p>
+  <main>
+    <section id="home" class="page">
+      <section class="library">
+        <div class="library-head">
+          <h2>Recipes</h2>
+          <p>Open a row to preview the first steps, then open the sheet.</p>
+        </div>
+        <div id="recipe-list"></div>
       </section>
-      <section class="ask" id="ask" hidden>
-        <h3>Things to ask the cook</h3>
-        <ul id="questions"></ul>
-      </section>
-    </aside>
+    </section>
 
-    <section>
-      <div class="steps-head">
-        <h3>Steps</h3>
-        <fieldset id="view" hidden>
-          <legend class="unseen">Show steps in</legend>
-          <label><input type="radio" name="view" value="plain" checked><span>Plain English</span></label>
-          <label><input type="radio" name="view" value="cook"><span>Cook's words</span></label>
-        </fieldset>
+    <section id="recipe" class="page" hidden>
+      <div class="recipe-bar">
+        <a class="back" href="#home">All recipes</a>
+        <div class="recipe-tools">
+          <label>Read in
+            <select id="lang">
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+              <option value="kn">ಕನ್ನಡ</option>
+            </select>
+          </label>
+          <div class="seg" id="view">
+            <button type="button" data-view="paper" class="on"><svg><use href="#i-sheet"/></svg>Sheet</button>
+            <button type="button" data-view="steps"><svg><use href="#i-steps"/></svg>Steps</button>
+          </div>
+          <button class="text-btn" type="button" id="edit">Edit</button>
+          <button class="button" type="button" id="pdf"><svg><use href="#i-pdf"/></svg>Download PDF</button>
+        </div>
       </div>
-      <p id="hint" hidden>Tap a step to hear the cook say it.</p>
-      <ol id="steps"></ol>
-      <section class="ask-ai" id="ask-ai">
-        <h3>Ask about this recipe</h3>
-        <p>Ask in your own words. The answer uses only what the cook said.</p>
-        <form id="question">
-          <label class="unseen" for="ask-text">Your question</label>
-          <input id="ask-text" name="question" maxlength="400" placeholder="How much salt after boiling?" required>
-          <button class="button" type="submit">Ask</button>
-        </form>
-        <p id="answer" hidden></p>
-        <div class="answer-actions" id="answer-actions" hidden>
-          <button class="button quiet" type="button" id="speak">Hear the answer</button>
-          <button class="button quiet" type="button" id="hear-step" hidden>Hear the cook say it</button>
+
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="recipe" class="on"><svg><use href="#i-sheet"/></svg>Recipe</button>
+        <button type="button" role="tab" data-tab="ask"><svg><use href="#i-ask"/></svg>Questions</button>
+      </div>
+
+      <div id="paper-wrap" class="paper-wrap">
+        <article id="paper" class="paper"></article>
+      </div>
+
+      <div id="steps-wrap" hidden>
+        <div class="recording-bar" id="recording-bar" hidden>
+          <button class="button" type="button" id="play-all">Play all</button>
+          <audio id="recording-player" controls></audio>
+        </div>
+        <p class="hint">Open a step to read it and hear that part of the original recording. Play all plays the whole recording.</p>
+        <div id="step-list" class="step-list"></div>
+      </div>
+
+      <section id="ask-wrap" hidden>
+        <div class="ask-grid">
+          <section class="ask-block cook-ask">
+            <h2>Ask the cook</h2>
+            <p>These amounts were missing or unclear in the recording.</p>
+            <ul id="cook-questions"></ul>
+          </section>
+          <section class="ask-block">
+            <h2>Ask about this recipe</h2>
+            <p>The answer uses the recipe. Assumed amounts are guesses for a standard batch, not measurements from the cook.</p>
+            <form id="ask-form">
+              <label class="field">Your question
+                <input id="ask-text" maxlength="400" placeholder="How much salt after boiling?">
+              </label>
+              <button class="button" type="submit">Ask</button>
+            </form>
+            <p id="answer" class="answer" hidden></p>
+            <div class="answer-actions" id="answer-actions" hidden>
+              <button class="text-btn" type="button" id="speak">Hear the answer</button>
+              <button class="text-btn" type="button" id="hear-step" hidden>Hear the cook say it</button>
+            </div>
+          </section>
         </div>
       </section>
     </section>
   </main>
 
   <footer>
-    <p>Built on AWS for Winter Hacks 2026. <a href="https://github.com/Sandeep-Bharadwaj/andaaz-se">Code and credits on GitHub</a></p>
+    <p>Built on AWS for Winter Hacks 2026.</p>
   </footer>
-
-  <script src="app.js?v=qa1"></script>
+  <script src="app.js?v=paper9"></script>
 </body>
 </html>

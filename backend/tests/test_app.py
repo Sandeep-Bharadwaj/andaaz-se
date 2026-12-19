@@ -1,13 +1,37 @@
+import io
+import json
 import re
 
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app import JOB_ID, app
-from backend.pipeline import new_job_id
+from backend.agent import Answer
+from backend.app import JOB_ID, SAMPLE_TRANSCRIPT, app, jobs
+from backend.pipeline import new_job_id, recipe_key
+from backend.transcribe import transcript_key
 
 client = TestClient(app)
 VALID_JOB = "20261219-084600-abcdef"
+
+
+class FakeS3:
+    class exceptions:
+        class NoSuchKey(Exception):
+            pass
+
+        class ClientError(Exception):
+            pass
+
+    def __init__(self, objects=None):
+        self.objects = objects or {}
+
+    def get_object(self, Bucket, Key):
+        if Key not in self.objects:
+            raise self.exceptions.NoSuchKey()
+        return {"Body": io.BytesIO(json.dumps(self.objects[Key]).encode())}
+
+    def generate_presigned_url(self, *args, **kwargs):
+        raise AssertionError("Q&A should not sign clip links")
 
 
 def test_new_job_id_matches_the_app_pattern():
@@ -26,6 +50,7 @@ def test_status_hides_a_malformed_job_id(job_id):
         {"job_id": VALID_JOB, "languages": []},
         {"job_id": VALID_JOB, "languages": ["fr-FR"]},
         {"job_id": VALID_JOB, "languages": ["kn-IN", "hi-IN"]},
+        {"job_id": VALID_JOB, "languages": ["ml-IN", "en-IN"]},
     ],
 )
 def test_start_rejects_a_bad_job_request(body):
@@ -38,5 +63,142 @@ def test_upload_url_rejects_a_file_that_is_not_a_recording():
     assert response.json()["detail"] == "Use an mp3, m4a, wav or mp4 file."
 
 
-def test_ask_rejects_an_empty_question():
-    assert client.post("/sample/ask", json={"question": ""}).status_code == 422
+def refuse_aws(*args, **kwargs):
+    raise AssertionError("this test should not call AWS")
+
+
+@pytest.mark.parametrize("question", ["", "   ", "x" * 401])
+def test_ask_rejects_a_bad_question(question, monkeypatch):
+    monkeypatch.setattr("backend.app.answer_question", refuse_aws)
+    assert client.post("/sample/ask", json={"question": question}).status_code == 422
+
+
+def test_sample_ask_uses_the_local_recipe_and_transcript(monkeypatch):
+    seen = {}
+
+    def fake_answer(question, recipe, transcript=""):
+        seen.update(question=question, recipe=recipe, transcript=transcript)
+        return Answer(answer="The cook did not say how much salt for the boiling water.", step=3)
+
+    monkeypatch.setattr("backend.app.answer_question", fake_answer)
+    monkeypatch.setattr("backend.app.s3", FakeS3())
+    response = client.post("/sample/ask", json={"question": "How much salt after boiling?"})
+    assert response.status_code == 200
+    assert response.json() == {
+        "answer": "The cook did not say how much salt for the boiling water.",
+        "step": 3,
+    }
+    assert seen["question"] == "How much salt after boiling?"
+    assert seen["recipe"]["title"].startswith("Crispy Chilli Baby Corn")
+    assert "200g" in seen["transcript"]
+    assert "थोड़ा सा नमक" in seen["transcript"]
+    assert SAMPLE_TRANSCRIPT.read_text(encoding="utf-8") == seen["transcript"]
+    assert "accountId" not in seen["transcript"]
+
+
+@pytest.mark.parametrize("job_id", ["nope", "20261219-084600", "20261219-084600-ABCDEF"])
+def test_job_ask_hides_a_malformed_job_id(job_id, monkeypatch):
+    monkeypatch.setattr("backend.app.answer_question", refuse_aws)
+    assert client.post(f"/jobs/{job_id}/ask", json={"question": "How much salt?"}).status_code == 404
+
+
+def test_job_ask_waits_until_the_recipe_is_ready(monkeypatch):
+    monkeypatch.setattr("backend.app.answer_question", refuse_aws)
+    jobs[VALID_JOB] = {"status": "transcribing"}
+    try:
+        response = client.post(f"/jobs/{VALID_JOB}/ask", json={"question": "How much salt?"})
+    finally:
+        jobs.pop(VALID_JOB, None)
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Wait until the recipe is ready."
+
+
+def test_job_ask_loads_the_recipe_and_transcript(monkeypatch):
+    seen = {}
+    recipe = {"title": "Ghee", "steps": [{"n": 1}]}
+    transcript = {
+        "results": {
+            "items": [
+                {
+                    "type": "pronunciation",
+                    "start_time": "0.5",
+                    "end_time": "1.2",
+                    "alternatives": [{"content": "Ghee"}],
+                },
+                {
+                    "type": "pronunciation",
+                    "start_time": "1.3",
+                    "end_time": "2.6",
+                    "alternatives": [{"content": "daalo"}],
+                },
+                {"type": "punctuation", "alternatives": [{"content": "."}]},
+            ]
+        }
+    }
+
+    def fake_answer(question, loaded, text=""):
+        seen.update(question=question, recipe=loaded, transcript=text)
+        return Answer(answer="Add the ghee.", step=1)
+
+    monkeypatch.setattr("backend.app.answer_question", fake_answer)
+    monkeypatch.setattr(
+        "backend.app.s3",
+        FakeS3({recipe_key(VALID_JOB): recipe, transcript_key(VALID_JOB): transcript}),
+    )
+    response = client.post(f"/jobs/{VALID_JOB}/ask", json={"question": "What do I add first?"})
+    assert response.status_code == 200
+    assert response.json() == {"answer": "Add the ghee.", "step": 1}
+    assert seen["recipe"] == recipe
+    assert "Ghee daalo." in seen["transcript"]
+
+
+def test_job_ask_says_when_the_transcript_is_missing(monkeypatch):
+    seen = {}
+    recipe = {"title": "Ghee", "steps": [{"n": 1}]}
+
+    def fake_answer(question, loaded, text=""):
+        seen["transcript"] = text
+        return Answer(answer="Add the ghee.", step=1)
+
+    monkeypatch.setattr("backend.app.answer_question", fake_answer)
+    monkeypatch.setattr("backend.app.s3", FakeS3({recipe_key(VALID_JOB): recipe}))
+    response = client.post(f"/jobs/{VALID_JOB}/ask", json={"question": "What do I add first?"})
+    assert response.status_code == 200
+    assert "transcript unavailable" in seen["transcript"]
+
+
+def test_job_ask_hides_a_missing_recipe(monkeypatch):
+    monkeypatch.setattr("backend.app.answer_question", refuse_aws)
+    monkeypatch.setattr("backend.app.s3", FakeS3())
+    assert client.post(f"/jobs/{VALID_JOB}/ask", json={"question": "How much salt?"}).status_code == 404
+
+
+def test_job_ask_returns_a_retry_message_when_answering_fails(monkeypatch):
+    monkeypatch.setattr("backend.app.s3", FakeS3({recipe_key(VALID_JOB): {"title": "Ghee", "steps": []}}))
+    monkeypatch.setattr("backend.app.answer_question", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("no")))
+    response = client.post(f"/jobs/{VALID_JOB}/ask", json={"question": "How much salt?"})
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Something went wrong on our side. Try again in a minute."
+
+
+@pytest.mark.parametrize("text", ["", "   ", "x" * 501])
+def test_speak_rejects_bad_text(text, monkeypatch):
+    monkeypatch.setattr("backend.app.synthesize", refuse_aws)
+    assert client.post("/speak", json={"text": text}).status_code == 422
+
+
+def test_speak_returns_polly_audio(monkeypatch):
+    monkeypatch.setattr("backend.app.synthesize", lambda text: b"ID3" + text.encode())
+    response = client.post("/speak", json={"text": "  Ask the cook.  "})
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/mpeg"
+    assert response.content == b"ID3Ask the cook."
+
+
+def test_speak_returns_a_retry_message_when_polly_fails(monkeypatch):
+    monkeypatch.setattr("backend.app.synthesize", lambda text: (_ for _ in ()).throw(RuntimeError("no")))
+    response = client.post("/speak", json={"text": "Ask the cook."})
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Something went wrong on our side. Try again in a minute."
+
+

@@ -9,7 +9,9 @@ from backend.transcribe import language_mix, start_job
     ("languages", "language_settings"),
     [
         (["en-IN", "hi-IN"], {"IdentifyMultipleLanguages": True, "LanguageOptions": ["en-IN", "hi-IN"]}),
+        (["en-IN", "ta-IN"], {"IdentifyMultipleLanguages": True, "LanguageOptions": ["en-IN", "ta-IN"]}),
         (["kn-IN"], {"LanguageCode": "kn-IN"}),
+        (["ml-IN"], {"LanguageCode": "ml-IN"}),
     ],
 )
 def test_start_job_uses_mixed_mode_only_for_several_languages(languages, language_settings):

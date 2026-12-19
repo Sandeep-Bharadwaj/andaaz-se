@@ -1,244 +1,393 @@
-// Uploads a recording, follows its progress and shows the recipe.
-// The API it talks to is described in backend/app.py.
+const RECIPES = {};
+const COPY = {
+  en: { ingredients: "Ingredients", method: "Method", ask: "Ask the cook", amountMissing: "amount not said", assumed: "assumed", ready: "Ready when", heat: "Heat", time: "Time" },
+  hi: { ingredients: "सामग्री", method: "विधि", ask: "रसोइये से पूछें", amountMissing: "मात्रा नहीं बताई", assumed: "माना गया", ready: "तैयार जब", heat: "आँच", time: "समय" },
+  kn: { ingredients: "ಪದಾರ್ಥಗಳು", method: "ವಿಧಾನ", ask: "ಅಡುಗೆಯವರನ್ನು ಕೇಳಿ", amountMissing: "ಪ್ರಮಾಣ ಹೇಳಿಲ್ಲ", assumed: "ಊಹಿಸಲಾಗಿದೆ", ready: "ಸಿದ್ಧ ಯಾವಾಗ", heat: "ಉರಿ", time: "ಸಮಯ" },
+};
+
+const TEXT = {
+  "baby-corn": {
+    hi: {
+      title: "कुरकुरा चिली बेबी कॉर्न",
+      ingredients: ["बेबी कॉर्न", "उबालने का पानी", "उबालने का नमक", "उबले बेबी कॉर्न पर नमक", "काली मिर्च", "लाल मिर्च पाउडर", "कश्मीरी लाल मिर्च", "कॉर्नफ्लोर", "मैदा", "तलने का तेल", "ग्रेवी का तेल", "अदरक", "लहसुन", "शिमला मिर्च", "प्याज", "सिरका", "चिली सॉस", "सोया सॉस", "टमाटर सॉस", "ग्रेवी की काली मिर्च", "स्लरी का कॉर्नफ्लोर", "स्लरी का पानी", "ग्रेवी पतली करने का पानी", "धनिया", "हरा प्याज"],
+      steps: ["बेबी कॉर्न को तिरछा काटें। लंबे स्लाइस भी काट सकते हैं।", "एक बर्तन में पानी उबालने रखें।", "पानी उबलने पर नमक और कटे बेबी कॉर्न डालें।", "बेबी कॉर्न को 2.5 से 3 मिनट उबालें। सिर्फ लगभग 80% पकाएँ, बाकी तलते समय पकेंगे।", "उबले बेबी कॉर्न छान लें।", "छने बेबी कॉर्न को बाउल में डालें।", "हल्की नमी रहते थोड़ा और नमक डालें। उबालने वाला नमक पानी के साथ निकल गया है।", "आधा छोटा चम्मच काली मिर्च और आधा छोटा चम्मच लाल मिर्च डालें।", "अच्छे से मिलाएँ।", "रंग के लिए कश्मीरी लाल मिर्च डालकर मिलाएँ।", "3 बड़े चम्मच कॉर्नफ्लोर और 2 बड़े चम्मच मैदा डालें।", "मिलाएँ ताकि हर टुकड़े पर परत आ जाए।", "परत पतली लगे तो थोड़ा और कॉर्नफ्लोर या मैदा डालें।", "परत में पानी न डालें।", "तलने के लिए कढ़ाई में तेल गरम करें।", "तेल गरम होने पर एक-एक कर बेबी कॉर्न डालें।", "जितने टुकड़े कढ़ाई में आएँ उतने, मीडियम आँच पर तलें।", "तेल में डालने के बाद 40 से 50 सेकंड बिल्कुल न छुएँ।", "उसके बाद चम्मच से चलाएँ। तुरंत चलाएँगे तो परत उतर जाएगी।", "बेबी कॉर्न सुनहरा होने तक तलें।", "तले बेबी कॉर्न निकालकर छान लें।", "ग्रेवी के लिए कढ़ाई में 1 बड़ा चम्मच तेल डालें।", "तेल गरम होने पर बारीक अदरक और लहसुन डालें।", "तेज़ आँच पर 30 से 40 सेकंड हल्का भूनें। भूरा न होने दें।", "आधा कप शिमला मिर्च और आधा कप प्याज डालें।", "तेज़ आँच पर 40 से 50 सेकंड चलाएँ। सब्ज़ियाँ कुरकुरी रहें।", "कटोरी में आधा छोटा चम्मच सिरका और 1 बड़ा चम्मच चिली सॉस लें।", "डेढ़ बड़ा चम्मच सोया सॉस और 2 बड़े चम्मच टमाटर सॉस डालें।", "आधा छोटा चम्मच काली मिर्च डालें।", "सॉस अच्छे से मिलाएँ। चाहें तो सीधे कढ़ाई में भी डाल सकते हैं।", "सारा सॉस कढ़ाई में डालें।", "सॉस को सब्ज़ियों के साथ मिलाएँ।", "1 बड़ा चम्मच कॉर्नफ्लोर को थोड़े पानी में घोलकर स्लरी बनाएँ।", "स्लरी डालकर मिलाएँ।", "ग्रेवी बहुत गाढ़ी लगे तो लगभग 1 बड़ा चम्मच पानी डालें।", "सारे तले बेबी कॉर्न ग्रेवी में डालें।", "तेज़ आँच पर चलाएँ जब तक सॉस चिपक न जाए।", "आँच बंद करें। ज्यादा पकाने से कुरकुरापन चला जाता है।", "थोड़ा धनिया डालें, या हरा प्याज अगर हो।"],
+    },
+    kn: {
+      title: "ಕ್ರಿಸ್ಪಿ ಚಿಲ್ಲಿ ಬೇಬಿ ಕಾರ್ನ್",
+      ingredients: ["ಬೇಬಿ ಕಾರ್ನ್", "ಕುದಿಸಲು ನೀರು", "ಕುದಿಸುವ ಉಪ್ಪು", "ಬೇಯಿಸಿದ ಬೇಬಿ ಕಾರ್ನ್ ಮೇಲೆ ಉಪ್ಪು", "ಕರಿಮೆಣಸು", "ಕೆಂಪು ಮೆಣಸಿನ ಪುಡಿ", "ಕಾಶ್ಮೀರಿ ಕೆಂಪು ಮೆಣಸಿನ ಪುಡಿ", "ಕಾರ್ನ್‌ಫ್ಲೋರ್", "ಮೈದಾ", "ಕರಿಯಲು ಎಣ್ಣೆ", "ಸಾಸ್‌ಗೆ ಎಣ್ಣೆ", "ಶುಂಠಿ", "ಬೆಳ್ಳುಳ್ಳಿ", "ಕ್ಯಾಪ್ಸಿಕಂ", "ಈರುಳ್ಳಿ", "ವಿನೆಗರ್", "ಚಿಲ್ಲಿ ಸಾಸ್", "ಸೋಯಾ ಸಾಸ್", "ಟೊಮ್ಯಾಟೊ ಸಾಸ್", "ಸಾಸ್‌ಗೆ ಕರಿಮೆಣಸು", "ಸ್ಲರಿಗೆ ಕಾರ್ನ್‌ಫ್ಲೋರ್", "ಸ್ಲರಿಗೆ ನೀರು", "ಸಾಸ್ ತೆಳು ಮಾಡಲು ನೀರು", "ಕೊತ್ತಂಬರಿ", "ಸ್ಪ್ರಿಂಗ್ ಈರುಳ್ಳಿ"],
+      steps: ["ಬೇಬಿ ಕಾರ್ನ್ ಅನ್ನು ಓರೆಯಾಗಿ ಕತ್ತರಿಸಿ. ಉದ್ದನೆಯ ತುಂಡುಗಳನ್ನೂ ಮಾಡಬಹುದು.", "ಒಂದು ಪಾತ್ರೆಯಲ್ಲಿ ನೀರು ಕುದಿಸಲು ಇಡಿ.", "ನೀರು ಕುದಿಯುತ್ತಿದ್ದಾಗ ಉಪ್ಪು ಮತ್ತು ಕತ್ತರಿಸಿದ ಬೇಬಿ ಕಾರ್ನ್ ಹಾಕಿ.", "ಬೇಬಿ ಕಾರ್ನ್ ಅನ್ನು 2.5 ರಿಂದ 3 ನಿಮಿಷ ಕುದಿಸಿ. ಸುಮಾರು 80% ಮಾತ್ರ ಬೇಯಿಸಿ.", "ಬೇಯಿಸಿದ ಬೇಬಿ ಕಾರ್ನ್ ಬಸಿದುಕೊಳ್ಳಿ.", "ಬಸಿದ ಬೇಬಿ ಕಾರ್ನ್ ಅನ್ನು ಬಟ್ಟಲಿಗೆ ಹಾಕಿ.", "ಸ್ವಲ್ಪ ತೇವ ಇರುವಾಗ ಇನ್ನಷ್ಟು ಉಪ್ಪು ಹಾಕಿ.", "ಅರ್ಧ ಟೀ ಚಮಚ ಕರಿಮೆಣಸು ಮತ್ತು ಅರ್ಧ ಟೀ ಚಮಚ ಕೆಂಪು ಮೆಣಸಿನ ಪುಡಿ ಹಾಕಿ.", "ಚೆನ್ನಾಗಿ ಕಲಸಿ.", "ಬಣ್ಣಕ್ಕಾಗಿ ಕಾಶ್ಮೀರಿ ಕೆಂಪು ಮೆಣಸಿನ ಪುಡಿ ಹಾಕಿ ಕಲಸಿ.", "3 ಟೇಬಲ್ ಚಮಚ ಕಾರ್ನ್‌ಫ್ಲೋರ್ ಮತ್ತು 2 ಟೇಬಲ್ ಚಮಚ ಮೈದಾ ಹಾಕಿ.", "ಪ್ರತಿ ತುಂಡಿಗೂ ಲೇಪ ಬರುವಂತೆ ಕಲಸಿ.", "ಲೇಪ ತೆಳುವಾಗಿದ್ದರೆ ಇನ್ನಷ್ಟು ಕಾರ್ನ್‌ಫ್ಲೋರ್ ಅಥವಾ ಮೈದಾ ಹಾಕಿ.", "ಲೇಪಕ್ಕೆ ನೀರು ಹಾಕಬೇಡಿ.", "ಕರಿಯಲು ಕಡಾಯಿಯಲ್ಲಿ ಎಣ್ಣೆ ಬಿಸಿ ಮಾಡಿ.", "ಎಣ್ಣೆ ಬಿಸಿಯಾದ ಮೇಲೆ ಒಂದೊಂದಾಗಿ ಬೇಬಿ ಕಾರ್ನ್ ಹಾಕಿ.", "ಕಡಾಯಿಯಲ್ಲಿ ಹಿಡಿಯುವಷ್ಟು ಮಾತ್ರ, ಮಧ್ಯಮ ಉರಿಯಲ್ಲಿ ಕರಿಯಿರಿ.", "ಎಣ್ಣೆಗೆ ಹಾಕಿದ ನಂತರ 40 ರಿಂದ 50 ಸೆಕೆಂಡು ಮುಟ್ಟಬೇಡಿ.", "ನಂತರ ಚಮಚದಿಂದ ತಿರುಗಿಸಿ. ತಕ್ಷಣ ತಿರುಗಿಸಿದರೆ ಲೇಪ ಬಿಟ್ಟುಹೋಗುತ್ತದೆ.", "ಬೇಬಿ ಕಾರ್ನ್ ಚಿನ್ನದ ಬಣ್ಣ ಬರುವವರೆಗೆ ಕರಿಯಿರಿ.", "ಕರಿದ ಬೇಬಿ ಕಾರ್ನ್ ತೆಗೆದು ಬಸಿದುಕೊಳ್ಳಿ.", "ಸಾಸ್‌ಗೆ ಕಡಾಯಿಯಲ್ಲಿ 1 ಟೇಬಲ್ ಚಮಚ ಎಣ್ಣೆ ಹಾಕಿ.", "ಎಣ್ಣೆ ಬಿಸಿಯಾದ ಮೇಲೆ ಸಣ್ಣಗೆ ಕತ್ತರಿಸಿದ ಶುಂಠಿ ಮತ್ತು ಬೆಳ್ಳುಳ್ಳಿ ಹಾಕಿ.", "ಹೆಚ್ಚು ಉರಿಯಲ್ಲಿ 30 ರಿಂದ 40 ಸೆಕೆಂಡು ಹುರಿಯಿರಿ. ಕಂದು ಆಗದಂತೆ ನೋಡಿ.", "ಅರ್ಧ ಕಪ್ ಕ್ಯಾಪ್ಸಿಕಂ ಮತ್ತು ಅರ್ಧ ಕಪ್ ಈರುಳ್ಳಿ ಹಾಕಿ.", "ಹೆಚ್ಚು ಉರಿಯಲ್ಲಿ 40 ರಿಂದ 50 ಸೆಕೆಂಡು ಹುರಿಯಿರಿ. ತರಕಾರಿ ಗರಿಗರಿಯಾಗಿರಲಿ.", "ಬಟ್ಟಲಿನಲ್ಲಿ ಅರ್ಧ ಟೀ ಚಮಚ ವಿನೆಗರ್ ಮತ್ತು 1 ಟೇಬಲ್ ಚಮಚ ಚಿಲ್ಲಿ ಸಾಸ್ ಹಾಕಿ.", "ಒಂದೂವರೆ ಟೇಬಲ್ ಚಮಚ ಸೋಯಾ ಸಾಸ್ ಮತ್ತು 2 ಟೇಬಲ್ ಚಮಚ ಟೊಮ್ಯಾಟೊ ಸಾಸ್ ಹಾಕಿ.", "ಅರ್ಧ ಟೀ ಚಮಚ ಕರಿಮೆಣಸು ಹಾಕಿ.", "ಸಾಸ್ ಚೆನ್ನಾಗಿ ಕಲಸಿ.", "ಎಲ್ಲಾ ಸಾಸ್ ಅನ್ನು ಕಡಾಯಿಗೆ ಸುರಿಯಿರಿ.", "ಸಾಸ್ ಅನ್ನು ತರಕಾರಿಯೊಂದಿಗೆ ಕಲಸಿ.", "1 ಟೇಬಲ್ ಚಮಚ ಕಾರ್ನ್‌ಫ್ಲೋರ್ ಅನ್ನು ಸ್ವಲ್ಪ ನೀರಿನಲ್ಲಿ ಕಲಸಿ ಸ್ಲರಿ ಮಾಡಿ.", "ಸ್ಲರಿ ಹಾಕಿ ಕಲಸಿ.", "ಸಾಸ್ ತುಂಬಾ ಗಟ್ಟಿಯಾಗಿದ್ದರೆ ಸುಮಾರು 1 ಟೇಬಲ್ ಚಮಚ ನೀರು ಹಾಕಿ.", "ಕರಿದ ಬೇಬಿ ಕಾರ್ನ್ ಎಲ್ಲವನ್ನೂ ಸಾಸ್‌ಗೆ ಹಾಕಿ.", "ಸಾಸ್ ಅಂಟಿಕೊಳ್ಳುವವರೆಗೆ ಹೆಚ್ಚು ಉರಿಯಲ್ಲಿ ಕಲಸಿ.", "ಉರಿ ಆರಿಸಿ. ಹೆಚ್ಚು ಬೇಯಿಸಿದರೆ ಗರಿಗರಿ ಹೋಗುತ್ತದೆ.", "ಸ್ವಲ್ಪ ಕೊತ್ತಂಬರಿ ಹಾಕಿ, ಇದ್ದರೆ ಸ್ಪ್ರಿಂಗ್ ಈರುಳ್ಳಿ."],
+    },
+  },
+  halwa: {
+    hi: {
+      title: "ड्रैगन फ्रूट हलवा",
+      ingredients: ["ड्रैगन फ्रूट पल्प", "घी", "सूखा नारियल", "चीनी", "नमक", "टूटे काजू", "बटर पेपर"],
+      steps: ["ड्रैगन फ्रूट काटकर पल्प बना लें।", "पल्प और घी को बड़े पैन में पकाएँ।", "उबलते पल्प में सूखा नारियल डालें।", "चीनी डालने से पहले मीडियम आँच पर चलाते रहें, जब तक नमी सूख न जाए।", "चीनी डालकर मिलाएँ।", "थोड़ा नमक डालें। रसोइया कहती हैं इससे स्वाद खुलता है।", "चीनी चाशनी जैसी हो जाए तो टूटे काजू डालकर मिलाएँ।", "हलवा बन जाए तो आँच से उतारकर बटर पेपर वाली ट्रे में फैलाएँ।", "हलवे को पूरी तरह ठंडा होने दें।", "जमे हलवे को टुकड़ों में काटें। जितना ठंडा रहे, स्वाद उतना अच्छा।"],
+      words: ["ड्रैगन फ्रूट एल्ला कड़ेदु पल्प माडि आयितु", "इदन्नीग तुप्पदल्लिये बेयलिक्के हाकुवुदु", "डेसिकेटेड कोकोनट इदक्के हाकुवुदु", "सरियागि पसे हारबेकु सक्करे हाकुव मुंचे", "अदक्के ईग सक्करे हाकुत्ता इद्देने", "रुचिगे तक्क उप्पु स्वल्प", "मुरिदित्तंथ गेरु बीजवन्नु हाकिकोल्लु", "बटर पेपर हाकिकोल्लुवुदु", "हलवेल्ल ईग सरियागि तणिदिदे", "हलवेल्ल तुंडु माडि आयितु"],
+    },
+    kn: {
+      title: "ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್ ಹಲ್ವಾ",
+      ingredients: ["ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್ ಪಲ್ಪ್", "ತುಪ್ಪ", "ಒಣ ಕೊಬ್ಬರಿ", "ಸಕ್ಕರೆ", "ಉಪ್ಪು", "ಮುರಿದ ಗೋಡಂಬಿ", "ಬಟರ್ ಪೇಪರ್"],
+      steps: ["ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್ ಕತ್ತರಿಸಿ ಪಲ್ಪ್ ಮಾಡಿ.", "ಪಲ್ಪ್ ಮತ್ತು ತುಪ್ಪವನ್ನು ದೊಡ್ಡ ಬಾಣಲೆಯಲ್ಲಿ ಬೇಯಿಸಿ.", "ಕುದಿಯುವ ಪಲ್ಪ್‌ಗೆ ಒಣ ಕೊಬ್ಬರಿ ಹಾಕಿ.", "ಸಕ್ಕರೆ ಹಾಕುವ ಮೊದಲು ತೇವ ಹೋಗುವವರೆಗೆ ಮಧ್ಯಮ ಉರಿಯಲ್ಲಿ ಕಲಸುತ್ತಾ ಬೇಯಿಸಿ.", "ಸಕ್ಕರೆ ಹಾಕಿ ಕಲಸಿ.", "ಸ್ವಲ್ಪ ಉಪ್ಪು ಹಾಕಿ. ಅಡುಗೆಯವರು ಇದು ರುಚಿ ತರುತ್ತದೆ ಎನ್ನುತ್ತಾರೆ.", "ಸಕ್ಕರೆ ಪಾಕವಾದ ಮೇಲೆ ಮುರಿದ ಗೋಡಂಬಿ ಹಾಕಿ ಕಲಸಿ.", "ಹಲ್ವಾ ಆದ ಮೇಲೆ ಉರಿ ಆರಿಸಿ ಬಟರ್ ಪೇಪರ್ ಹಾಕಿದ ತಟ್ಟೆಯಲ್ಲಿ ಹರಡಿ.", "ಹಲ್ವಾ ಸಂಪೂರ್ಣ ತಣ್ಣಗಾಗುವವರೆಗೆ ಬಿಡಿ.", "ಗಟ್ಟಿಯಾದ ಹಲ್ವಾವನ್ನು ತುಂಡು ಮಾಡಿ. ತಣ್ಣಗಾದಷ್ಟೂ ರುಚಿ ಹೆಚ್ಚು."],
+      words: ["ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್ ಎಲ್ಲ ಕಡೆದು ಪಲ್ಪ್ ಮಾಡಿ ಆಯಿತು ನೋಡಿ ಎರಡು ಪಾತ್ರದಲ್ಲಿ ಪಲ್ಪ್ ರೆಡಿ ಆಗಿದೆ", "ಇದನ್ನೀಗ ತುಪ್ಪದಲ್ಲಿಯೇ ಬೇಯಲಿಕ್ಕೆ ಹಾಕುವುದು", "ಈಗ ನಾವು ಏನು ಮಾಡುತ್ತೇವೆ ಅಂತ ಹೇಳಿ ಡೆಸಿಕೇಟೆಡ್ ಕೋಕೋನಟ್ ಇದಕ್ಕೆ ಹಾಕುವುದು", "ಸರಿಯಾಗಿ ಪಸೆ ಹಾರಬೇಕು ಸಕ್ಕರೆ ಹಾಕುವ ಮುಂಚೆ ತೆಂಗಿನ ತುರಿಯನ್ನು ಹಾಕಿದ ಮೇಲೆ ಬೆಂಕಿ ಸಾಧಾರಣ ಮೀಡಿಯಂ ಫ್ಲೇಮ್ ಅಲ್ಲಿ ಇರಬೇಕು", "ಅದಕ್ಕೆ ಈಗ ಸಕ್ಕರೆ ಹಾಕುತ್ತಾ ಇದ್ದೇನೆ ಒಂದು ಐದು ಕೆಜಿ ಅಷ್ಟು ಉಂಟು", "ರುಚಿಗೆ ತಕ್ಕ ಉಪ್ಪು ಸ್ವಲ್ಪ", "ಈಗ ಪಾಕ ಆಗುತ್ತಾ ಉಂಟು ಮುರಿದಿಟ್ಟಂಥ ಗೇರು ಬೀಜವನ್ನು ಹಾಕಿಕೊಳ್ಳು", "ಪಾಕೆಲ್ಲ ಆದಮೇಲೆ ಈಗ ತೆಗೆದು ಇಟ್ಟರೆ ಹೇಗೆ ಹಾಕಿಕೊಳ್ಳುವುದು ಬಟರ್ ಪೇಪರ್ ಹಾಕಿಕೊಳ್ಳುವುದು", "ಹಲ್ವಾ ಎಲ್ಲ ಈಗ ಸರಿಯಾಗಿ ತಣಿದಿದೆ", "ಹಲ್ವಾ ಎಲ್ಲ ತುಂಡು ಮಾಡಿ ಆಯಿತು. ಒಳ್ಳೆ ಕಲರ್ ಬಂದಿದೆ"],
+    },
+  },
+};
 
 const FORMATS = ["mp3", "m4a", "wav", "mp4"];
-const MAX_MINUTES = 15;
+const MAX_MINUTES = 20;
 const MAX_BYTES = 200 * 1024 * 1024;
 const STAGES = [
-  { id: "uploading", label: "Uploading the recording", service: "Amazon S3" },
-  { id: "transcribing", label: "Writing down what the cook says", service: "Amazon Transcribe" },
-  { id: "writing", label: "Turning it into steps", service: "Strands Agents" },
-  { id: "clipping", label: "Cutting a voice clip for each step", service: "ffmpeg" },
+  { id: "uploading", label: "Uploading the recording" },
+  { id: "transcribing", label: "Writing down what the cook says" },
+  { id: "writing", label: "Turning it into steps" },
+  { id: "clipping", label: "Cutting a voice clip for each step" },
 ];
 
-const $ = (id) => document.getElementById(id);
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// Builds elements from text only, so nothing a model wrote can become markup.
-function el(tag, props, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children.filter((child) => child != null));
-  return node;
-}
-
-// ---------- The wave in the header ----------
-
-// Loudness of 22 seconds of the sample recording
-const LOUDNESS = [
-  0.63, 0.81, 0.56, 0.74, 0.46, 0.28, 0.41, 0.46, 0.56, 0.31, 0.21, 0.16, 0.64, 0.37, 0.57, 0.24, 0.27, 0.25,
-  0.53, 0.42, 0.16, 0.54, 1.0, 0.97, 0.94, 0.75, 0.54, 0.59, 0.73, 0.65, 0.86, 0.58, 0.81, 0.77, 0.72, 0.31,
-  0.3, 0.31, 0.44, 0.74, 0.85, 0.65, 0.5, 0.58, 0.8, 0.79, 0.64, 0.75, 0.62, 0.82, 0.77, 0.56, 0.23, 0.38,
-  0.83, 0.87, 0.82, 0.32, 0.13, 0.13, 0.62, 0.79, 0.85, 0.6, 0.23, 0.7, 0.79, 0.36, 0.63, 0.29, 0.12, 0.24,
-];
-const EVEN = 0.14;
-const ramp = (x, from, to) => Math.min(1, Math.max(0, (x - from) / (to - from)));
-
-// `evenness(x)` says how settled the bar at x (0 to 1) is: 0 is raw voice, 1 is even.
-function drawWave(evenness, shift = 0) {
-  [...$("wave").children].forEach((bar, i) => {
-    const loud = LOUDNESS[(i + shift) % LOUDNESS.length];
-    const settled = evenness(i / (LOUDNESS.length - 1));
-    bar.style.transform = `scaleY(${loud + (EVEN - loud) * settled})`;
-  });
-}
-
-const drawRestingWave = () => drawWave((x) => ramp(x, 0.4, 0.7));
-
-// While a recipe is being made, the voice keeps moving and settles from the left.
-let stageIndex = 0;
-let waveTimer;
-function startWave() {
-  let shift = 0;
-  const step = () => drawWave((x) => 1 - ramp(x, stageIndex / STAGES.length, stageIndex / STAGES.length + 0.1), shift++);
-  step();
-  if (!reducedMotion) waveTimer = setInterval(step, 500);
-}
-function stopWave() {
-  clearInterval(waveTimer);
-}
-
-// ---------- Playing the cook's voice ----------
-
+const state = { recipeId: "baby-corn", lang: "en", view: "paper", tab: "recipe", editing: false, answerStep: null };
 const voice = new Audio();
-let current = null; // the step whose clip is loaded
+const spokenVoice = new Audio();
+let spokenUrl = null;
+let file = null;
 
-function toggleVoice(step, url) {
-  if (current !== step) {
-    current?.classList.remove("playing");
-    current?.style.removeProperty("--played");
-    current = step;
-    voice.src = url;
-  }
-  if (voice.paused) voice.play().catch(() => step.classList.remove("playing"));
-  else voice.pause();
+function $(id) { return document.getElementById(id); }
+
+function esc(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[ch]));
 }
 
-voice.onplay = () => {
-  current.classList.add("playing");
-  const follow = () => {
-    current.style.setProperty("--played", voice.currentTime / voice.duration || 0);
-    if (!voice.paused) requestAnimationFrame(follow);
-  };
-  follow();
+function dishIcon(id) {
+  if (id === "halwa") return "i-halwa";
+  if (id === "baby-corn") return "i-corn";
+  return "i-dish";
+}
+
+const LANGUAGE_NAMES = {
+  "hi-IN": "Hindi", "en-IN": "English", "ta-IN": "Tamil", "te-IN": "Telugu", "kn-IN": "Kannada",
+  "ml-IN": "Malayalam", "mr-IN": "Marathi", "bn-IN": "Bengali", "gu-IN": "Gujarati",
+  "pa-IN": "Punjabi", "or-IN": "Odia", "ne-NP": "Nepali",
 };
-voice.onpause = () => current.classList.remove("playing");
-voice.onended = () => current.style.removeProperty("--played");
-voice.onerror = () => (current.querySelector("time").textContent = "Can't play. Reload the page.");
 
-// Shapes the progress bar like the clip itself and returns the clip's length.
-// If the clip can't be read, the bar stays a plain line.
-async function drawVoice(bar, url) {
-  const bytes = await (await fetch(url)).arrayBuffer();
-  const sound = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(bytes);
-  const samples = sound.getChannelData(0);
-  const count = 44;
-  const size = Math.floor(samples.length / count);
-  const loudness = Array.from({ length: count }, (_, i) =>
-    Math.sqrt(samples.subarray(i * size, (i + 1) * size).reduce((sum, sample) => sum + sample * sample, 0) / size)
-  );
-  const loudest = Math.max(...loudness, 0.01);
-  const rects = loudness.map((loud, i) => {
-    const height = Math.max(8, (loud / loudest) * 100);
-    return `<rect x="${i * 10 + 2}" y="${(100 - height) / 2}" width="6" height="${height}"/>`;
-  });
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${count * 10} 100" preserveAspectRatio="none">${rects.join("")}</svg>`;
-  bar.style.mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}") center / 100% 100% no-repeat`;
-  return sound.duration;
+function spokenName(recipe) {
+  const names = Object.entries(recipe.language_mix || {})
+    .sort((a, b) => b[1] - a[1])
+    .map(([code]) => LANGUAGE_NAMES[code] || code);
+  return names.join(" and ") || "the cook's language";
 }
 
-// ---------- Showing a recipe ----------
-
-const languageName = new Intl.DisplayNames("en", { type: "language" });
-
-function describeFacts({ servings, language_mix }) {
-  const languages = Object.entries(language_mix).sort((a, b) => b[1] - a[1]);
-  const spoken = languages.map(([code, share]) => {
-    const name = languageName.of(code.split("-")[0]);
-    return languages.length > 1 ? `${Math.round(share * 100)}% ${name}` : name;
-  });
-  return [servings && `Serves ${servings}.`, spoken.length && `Spoken in ${spoken.join(", ")}.`].filter(Boolean).join(" ");
+function chosenLanguages() {
+  const code = $("spoken").value || "hi-IN";
+  if (code !== "en-IN" && $("english-mix").checked && !$("english-mix").disabled) return ["en-IN", code];
+  return [code];
 }
 
-function ingredientRow({ name, spoken_quantity: spoken, estimate, vague }) {
-  const row = el("li", {}, el("b", { textContent: name }));
-  if (vague) {
-    if (spoken) row.append(el("q", { className: "vague", textContent: spoken }));
-    if (estimate) row.append(el("mark", { textContent: estimate }));
-  } else {
-    if (spoken && estimate) row.append(el("q", { textContent: spoken }));
-    if (spoken || estimate) row.append(el("span", { textContent: estimate || spoken }));
+let mixWasAvailable = true;
+
+function syncLanguageChoice() {
+  const option = $("spoken").selectedOptions[0];
+  const mixed = option?.dataset.mixed === "true";
+  const english = $("spoken").value === "en-IN";
+  $("english-mix-row").hidden = english;
+  $("english-mix").disabled = !mixed;
+  if (!mixed) $("english-mix").checked = false;
+  else if (!mixWasAvailable) $("english-mix").checked = true;
+  mixWasAvailable = mixed;
+  $("language-note").textContent = english
+    ? "English is transcribed on its own."
+    : mixed
+      ? "Leave this on if the cook also speaks English."
+      : "This language is transcribed on its own. English mixed in may be missed.";
+}
+
+async function loadLanguages() {
+  const fallback = [
+    { code: "hi-IN", name: "Hindi", native: "हिन्दी", mixed_english: true },
+    { code: "en-IN", name: "English", native: "English", mixed_english: false },
+    { code: "kn-IN", name: "Kannada", native: "ಕನ್ನಡ", mixed_english: false },
+  ];
+  let languages = fallback;
+  try {
+    const response = await fetch("languages");
+    if (response.ok) languages = (await response.json()).languages || fallback;
+  } catch {}
+  $("spoken").innerHTML = languages.map((language) =>
+    `<option value="${esc(language.code)}" data-mixed="${language.mixed_english ? "true" : "false"}">${esc(language.name)} · ${esc(language.native)}</option>`
+  ).join("");
+  $("spoken").value = "hi-IN";
+  syncLanguageChoice();
+}
+
+function localized(recipeId, recipe) {
+  const pack = TEXT[recipeId]?.[state.lang];
+  return {
+    title: pack?.title || recipe.title,
+    ingredients: recipe.ingredients.map((item, i) => ({ ...item, label: pack?.ingredients?.[i] || item.name })),
+    steps: recipe.steps.map((step, i) => ({
+      ...step,
+      text: pack?.steps?.[i] || step.instruction,
+      words: recipe.language_mix?.["kn-IN"]
+        ? TEXT.halwa?.kn?.words?.[i] && recipeId === "halwa" ? TEXT.halwa.kn.words[i] : step.original_words
+        : pack?.words?.[i] || step.original_words,
+    })),
+    questions: recipe.questions_for_cook || [],
+  };
+}
+
+function isAssumed(item) {
+  return Boolean(item.assumed || (!item.spoken_quantity && item.estimate && /assumed/i.test(item.estimate)));
+}
+
+function plainAmount(item) {
+  return String(item.estimate || "").replace(/\s*\(assumed\)\s*$/i, "");
+}
+
+function amountCell(item) {
+  if (!item.spoken_quantity && !item.estimate) return COPY[state.lang].amountMissing;
+  if (isAssumed(item)) return `${plainAmount(item)} ${COPY[state.lang].assumed}`;
+  if (item.vague) return `${item.spoken_quantity || ""} · ${item.estimate || ""}`.replace(/^ · | · $/g, "");
+  return item.estimate || item.spoken_quantity;
+}
+
+function amountHtml(item) {
+  if (isAssumed(item)) {
+    return `<span class="est">${esc(plainAmount(item))}</span> <span class="assumed">${esc(COPY[state.lang].assumed)}</span>`;
   }
-  if (!spoken && !estimate) row.append(el("span", { className: "none", textContent: "amount not said" }));
-  return row;
+  if (item.vague && item.estimate) return `<span class="est">${esc(item.estimate)}</span>`;
+  return esc(amountCell(item));
 }
 
-function stepRow(step, clipUrl, spokenLang) {
-  const detail = (label, text) => text && el("p", { className: "detail" }, el("b", { textContent: `${label}: ` }), text);
-  const body = el(
-    "div",
-    {},
-    el("p", { className: "instruction", textContent: step.instruction }),
-    step.original_words ? el("p", { className: "said" }, el("q", { lang: spokenLang, textContent: step.original_words })) : null
-  );
-  const row = el("li", {}, el("span", { className: "n", textContent: step.n }), body);
-  row.classList.toggle("has-words", Boolean(step.original_words));
-
-  if (clipUrl) {
-    const wave = el("span", { className: "voice-wave" });
-    const length = el("time");
-    const button = el("button", { type: "button", className: "play" });
-    button.setAttribute("aria-label", `Play or pause the cook's voice for step ${step.n}`);
-    body.append(el("div", { className: "voice" }, button, wave, length));
-    row.classList.add("has-voice");
-    row.onclick = (event) => {
-      const selectingText = event.target !== button && getSelection().toString();
-      if (!selectingText) toggleVoice(row, clipUrl);
-    };
-    drawVoice(wave, clipUrl)
-      .then((seconds) => (length.textContent = `${Math.round(seconds)} s`))
-      .catch(() => {});
+function clipButton(recipeId, step) {
+  const entry = RECIPES[recipeId];
+  if (entry?.recording) {
+    return `<button class="clip" type="button" data-recording="${esc(entry.recording)}" data-start="${step.start_s}" data-end="${step.end_s}">Play cook · step ${step.n}</button>`;
   }
-
-  const heat = step.heat && step.heat[0].toUpperCase() + step.heat.slice(1);
-  body.append(
-    ...[detail("Ready when", step.cue), detail("Heat", heat), detail("Time", step.time_hint)].filter(Boolean),
-    ...step.vague_notes.map((note) => el("p", { className: "note", textContent: note }))
-  );
-  return row;
+  const url = entry?.clips?.[step.n];
+  if (!url) return "";
+  return `<button class="clip" type="button" data-clip="${esc(url)}">Play cook · step ${step.n}</button>`;
 }
 
-let currentJob = null; // null means the sample recipe
-let currentClips = {};
-let answerStep = null;
+function showRecording(recipeId) {
+  const url = RECIPES[recipeId]?.recording;
+  const bar = $("recording-bar");
+  const player = $("recording-player");
+  bar.hidden = !url;
+  if (!url) {
+    player.removeAttribute("src");
+    return;
+  }
+  if (player.getAttribute("src") !== url) player.src = url;
+}
 
-function showRecipe({ recipe, clips = {}, job_id = null }, source = "") {
-  voice.pause();
-  speechSynthesis.cancel();
-  currentJob = job_id;
-  currentClips = clips;
-  answerStep = null;
-  const mainLanguage = Object.entries(recipe.language_mix).sort((a, b) => b[1] - a[1])[0]?.[0].split("-")[0];
-  const spokenLang = mainLanguage ? `${mainLanguage}-Latn` : "";
+function renderLibrary() {
+  $("recipe-list").innerHTML = Object.entries(RECIPES).map(([id, entry]) => {
+    const recipe = entry.recipe;
+    return `
+    <details class="library-card">
+      <summary>
+        <svg class="dish"><use href="#${dishIcon(id)}"/></svg>
+        <div>
+          <h3>${esc(recipe.title)}</h3>
+          <p class="meta">${spokenName(recipe)} · ${recipe.steps.length} steps · ${recipe.ingredients.length} ingredients · open to preview</p>
+        </div>
+        <a class="open" href="#recipe/${esc(id)}">Open recipe</a>
+      </summary>
+      <div class="preview">
+        <p>First steps</p>
+        <ol>${recipe.steps.slice(0, 3).map((step) => `<li>${esc(step.instruction)}</li>`).join("")}</ol>
+      </div>
+    </details>`;
+  }).join("");
+}
 
-  $("source").textContent = source;
-  $("name").textContent = recipe.title;
-  $("facts").textContent = describeFacts(recipe);
-  $("ingredients").replaceChildren(...recipe.ingredients.map(ingredientRow));
-  $("vague-key").hidden = !recipe.ingredients.some((ingredient) => ingredient.vague);
-  $("questions").replaceChildren(...recipe.questions_for_cook.map((question) => el("li", { textContent: question })));
-  $("ask").hidden = !recipe.questions_for_cook.length;
-  $("steps").replaceChildren(...recipe.steps.map((step) => stepRow(step, clips[step.n], spokenLang)));
-  $("hint").hidden = !Object.keys(clips).length;
-  $("view").hidden = !recipe.steps.some((step) => step.original_words);
+function renderPaper(recipeId, recipe) {
+  const copy = COPY[state.lang];
+  const view = localized(recipeId, recipe);
+  $("paper").innerHTML = `
+    <p class="kicker">Andaaz Se · recipe sheet</p>
+    <h2>${esc(view.title)}</h2>
+    <p class="facts">Spoken in ${spokenName(recipe)}. ${recipe.servings ? `${esc(recipe.servings)}. ` : ""}${recipe.steps.length} steps. ${recipe.ingredients.some(isAssumed) ? "Amounts the cook did not say are assumed." : "Vague amounts stay in the cook's words."}</p>
+    <h3>${copy.ingredients}</h3>
+    <table class="ings">${view.ingredients.map((item) => `
+      <tr>
+        <td><b>${esc(item.label)}</b>${item.spoken_quantity ? `<span class="guess">${esc(item.spoken_quantity)}</span>` : ""}</td>
+        <td>${amountHtml(item)}</td>
+      </tr>`).join("")}</table>
+    <h3>${copy.method}</h3>
+    <div class="method">${view.steps.map((step) => `
+      <article>
+        <div class="n">${step.n}</div>
+        <div>
+          <p>${esc(step.text)}</p>
+          ${step.words ? `<p class="said">${esc(step.words)}</p>` : ""}
+          ${step.cue ? `<p>${copy.ready}: ${esc(step.cue)}</p>` : ""}
+          ${step.heat ? `<p>${copy.heat}: ${esc(step.heat)}</p>` : ""}
+          ${step.time_hint ? `<p>${copy.time}: ${esc(step.time_hint)}</p>` : ""}
+          ${(step.vague_notes || []).map((note) => `<p class="note">${esc(note)}</p>`).join("")}
+          ${clipButton(recipeId, step)}
+        </div>
+      </article>`).join("")}</div>
+    <h3>${copy.ask}</h3>
+    <ul>${view.questions.map((question) => `<li>${esc(question)}</li>`).join("")}</ul>
+  `;
+  $("paper").contentEditable = state.editing ? "true" : "false";
+}
+
+function renderSteps(recipeId, recipe) {
+  const view = localized(recipeId, recipe);
+  $("step-list").innerHTML = view.steps.map((step) => `
+    <details>
+      <summary>${step.n}. ${esc(step.text)}</summary>
+      <div class="body">
+        ${step.words ? `<p class="said">${esc(step.words)}</p>` : ""}
+        ${step.cue ? `<p>Ready when: ${esc(step.cue)}</p>` : ""}
+        ${(step.vague_notes || []).map((note) => `<p class="note">${esc(note)}</p>`).join("")}
+        ${clipButton(recipeId, step)}
+      </div>
+    </details>
+  `).join("");
+}
+
+function renderAsk(recipe) {
+  $("cook-questions").innerHTML = (recipe.questions_for_cook || []).map((question) => `<li>${esc(question)}</li>`).join("");
   $("answer").hidden = true;
   $("answer-actions").hidden = true;
+}
+
+function showHome() {
+  $("home-hero").hidden = false;
+  $("home").hidden = false;
+  $("recipe").hidden = true;
+}
+
+function showRecipe(recipeId) {
+  const entry = RECIPES[recipeId];
+  if (!entry) return showHome();
+  const recipe = entry.recipe;
+  if (state.recipeId !== recipeId) {
+    state.lang = recipe.language_mix?.["kn-IN"] ? "kn" : "en";
+    state.tab = "recipe";
+    state.view = "paper";
+    state.editing = false;
+    state.answerStep = null;
+  }
+  state.recipeId = recipeId;
+  $("home-hero").hidden = true;
+  $("home").hidden = true;
   $("recipe").hidden = false;
+  $("lang").value = state.lang;
+  renderPaper(recipeId, recipe);
+  renderSteps(recipeId, recipe);
+  renderAsk(recipe);
+  showRecording(recipeId);
+  $("paper-wrap").hidden = state.tab !== "recipe" || state.view !== "paper";
+  $("steps-wrap").hidden = state.tab !== "recipe" || state.view !== "steps";
+  $("ask-wrap").hidden = state.tab !== "ask";
+  $("edit").textContent = state.editing ? "Done" : "Edit";
+  $("view").querySelectorAll("button").forEach((item) => item.classList.toggle("on", item.dataset.view === state.view));
+  document.querySelectorAll(".tabs button").forEach((item) => item.classList.toggle("on", item.dataset.tab === state.tab));
 }
 
-async function showSample() {
-  const sample = await (await fetch("sample/recipe.json", { cache: "no-store" })).json();
-  showRecipe(sample, sample.source);
+async function openJob(jobId) {
+  if (!RECIPES[jobId]) {
+    const job = await api(`jobs/${encodeURIComponent(jobId)}`);
+    if (job.status !== "done") throw new Error("That recipe is still being made.");
+    RECIPES[jobId] = { recipe: job.recipe, clips: job.clips || {}, recording: job.recording || null, job_id: jobId, askPath: `jobs/${encodeURIComponent(jobId)}/ask` };
+    renderLibrary();
+  }
+  showRecipe(jobId);
 }
 
-$("view").onchange = (event) => ($("steps").dataset.view = event.target.value);
-
-// ---------- Making a recipe ----------
-
-function showPanel(id) {
-  for (const panel of ["upload", "progress", "done"]) $(panel).hidden = panel !== id;
+async function route() {
+  const hash = location.hash.replace(/^#/, "") || "home";
+  const jobInLink = new URLSearchParams(hash).get("job") || (hash.startsWith("job=") ? hash.slice(4) : "");
+  try {
+    if (jobInLink) return await openJob(jobInLink);
+    if (hash.startsWith("recipe/")) {
+      const id = hash.split("/")[1];
+      if (RECIPES[id]) return showRecipe(id);
+      if (/^\d{8}-\d{6}-[a-z0-9]+$/.test(id)) return await openJob(id);
+    }
+    showHome();
+    if (hash === "new") $("new").scrollIntoView();
+  } catch (error) {
+    showHome();
+    showProblem(error.message);
+  }
 }
 
-// Tells screen readers what changed, once per change.
-function announce(text) {
-  if ($("status").textContent !== text) $("status").textContent = text;
-}
+$("file").onchange = async () => {
+  const recording = $("file").files[0];
+  file = null;
+  $("chosen").textContent = recording?.name || "mp3, m4a, wav or mp4";
+  showProblem("");
+  if (!recording) return;
+  const format = recording.name.split(".").pop().toLowerCase();
+  if (!FORMATS.includes(format)) return showProblem(`That's a .${format} file. Use an mp3, m4a, wav or mp4.`);
+  if (recording.size > MAX_BYTES) return showProblem("That recording is too large. Use a file under 200 MB.");
+  const minutes = await minutesLong(recording);
+  if (minutes > MAX_MINUTES) return showProblem(`That recording is over ${Math.floor(minutes)} minutes long. Trim it to ${MAX_MINUTES} minutes or less.`);
+  file = recording;
+};
 
-const stageRows = STAGES.map(({ label, service }) =>
-  el("li", {}, el("span", { textContent: label }), el("small", { textContent: service }))
-);
-$("stages").append(...stageRows);
+$("spoken").onchange = syncLanguageChoice;
+$("english-mix").onchange = syncLanguageChoice;
 
-function showStage(id, note = "") {
-  stageIndex = STAGES.findIndex((stage) => stage.id === id);
-  stageRows.forEach((row, i) => {
-    const isCurrent = i === stageIndex;
-    row.className = isCurrent ? "current" : i < stageIndex ? "finished" : "";
-    row.setAttribute("aria-current", isCurrent ? "step" : "false");
-    row.firstChild.textContent = STAGES[i].label + (isCurrent ? note : "");
-    if (isCurrent) announce(STAGES[i].label);
-  });
-  $("waiting").textContent =
-    id === "uploading"
-      ? "Keep this page open until the upload finishes."
-      : "You can close this page now. Its link brings you back to the recipe.";
-}
+$("lang").onchange = () => {
+  state.lang = $("lang").value;
+  if (!$("recipe").hidden) showRecipe(state.recipeId);
+};
+
+$("view").onclick = (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  state.view = button.dataset.view;
+  showRecipe(state.recipeId);
+};
+
+document.querySelector(".tabs").onclick = (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  state.tab = button.dataset.tab;
+  showRecipe(state.recipeId);
+};
+
+$("edit").onclick = () => {
+  state.editing = !state.editing;
+  state.tab = "recipe";
+  state.view = "paper";
+  showRecipe(state.recipeId);
+};
+
+$("pdf").onclick = () => {
+  const recipe = RECIPES[state.recipeId].recipe;
+  const view = localized(state.recipeId, recipe);
+  const previous = document.title;
+  state.tab = "recipe";
+  state.view = "paper";
+  state.editing = false;
+  showRecipe(state.recipeId);
+  document.title = view.title;
+  window.print();
+  document.title = previous;
+};
 
 function showProblem(message) {
   $("problem").textContent = message;
   $("problem").hidden = !message;
 }
 
-// The server is out of reach or having trouble. The same request may work in a moment.
+function showStage(id, note = "") {
+  const index = STAGES.findIndex((stage) => stage.id === id);
+  $("stages").innerHTML = STAGES.map((stage, i) => {
+    const current = i === index;
+    const label = stage.label + (current ? note : "");
+    return `<li class="${current ? "current" : ""}">${esc(label)}</li>`;
+  }).join("");
+  $("status").textContent = STAGES[index]?.label || "Making your recipe";
+}
+
 class TryAgain extends Error {}
 
 async function api(path, body) {
@@ -260,8 +409,7 @@ async function api(path, body) {
   return payload;
 }
 
-// fetch() can't report upload progress, so this uses XMLHttpRequest.
-function upload(url, file, contentType) {
+function upload(url, recording, contentType) {
   return new Promise((resolve, reject) => {
     const fail = () => reject(new Error("The upload didn't finish. Check your connection and try again."));
     const request = new XMLHttpRequest();
@@ -270,7 +418,16 @@ function upload(url, file, contentType) {
     request.upload.onprogress = ({ loaded, total }) => showStage("uploading", `, ${Math.round((loaded / total) * 100)}%`);
     request.onload = () => (request.status < 300 ? resolve() : fail());
     request.onerror = fail;
-    request.send(file);
+    request.send(recording);
+  });
+}
+
+function minutesLong(recording) {
+  return new Promise((resolve) => {
+    const probe = new Audio(URL.createObjectURL(recording));
+    probe.onloadedmetadata = () => resolve(Number.isFinite(probe.duration) ? probe.duration / 60 : null);
+    probe.onerror = () => resolve(null);
+    setTimeout(resolve, 4000, null);
   });
 }
 
@@ -283,155 +440,203 @@ async function followJob(jobId) {
       showStage(job.status);
     } catch (error) {
       if (!(error instanceof TryAgain)) throw error;
-      // The job carries on without this page, so keep its link and keep asking.
-      $("waiting").textContent = "Can't reach the server. Still trying…";
+      $("status").textContent = "Can't reach the server. Still trying…";
     }
     await new Promise((resolve) => setTimeout(resolve, 3000));
   }
 }
 
-async function run(getJobId) {
+$("new").onsubmit = async (event) => {
+  event.preventDefault();
+  const languages = chosenLanguages();
   showProblem("");
-  showPanel("progress");
-  startWave();
+  if (!file) return showProblem("Choose a recording.");
+  $("start").disabled = true;
+  $("progress").hidden = false;
+  $("hint").hidden = true;
   try {
-    const jobId = await getJobId();
+    showStage("uploading");
+    const started = await api("upload-url", { filename: file.name });
+    await upload(started.upload_url, file, started.content_type);
+    await api("jobs", { job_id: started.job_id, languages });
+    const jobId = started.job_id;
     history.replaceState(null, "", `#job=${encodeURIComponent(jobId)}`);
     showStage("transcribing");
-    showRecipe(await followJob(jobId));
-    drawWave(() => 1);
-    showPanel("done");
-    announce("Your recipe is ready");
-    seeRecipe();
+    const job = await followJob(jobId);
+    RECIPES[jobId] = { recipe: job.recipe, clips: job.clips || {}, recording: job.recording || null, job_id: jobId, askPath: `jobs/${encodeURIComponent(jobId)}/ask` };
+    renderLibrary();
+    location.hash = `#recipe/${jobId}`;
   } catch (error) {
-    history.replaceState(null, "", location.pathname);
-    showPanel("upload");
     showProblem(error.message);
-    drawRestingWave();
-    showSample();
   } finally {
-    stopWave();
+    $("progress").hidden = true;
+    $("hint").hidden = false;
+    refreshLimit();
   }
-}
+};
 
-const seeRecipe = () => $("recipe").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
-$("see").onclick = seeRecipe;
-
-// ---------- Choosing a file ----------
-
-let file = null;
-
-const canDrop = matchMedia("(hover: hover)").matches; // phones have nothing to drag
-const FILE_HINT = `${canDrop ? "or drop one here. " : ""}mp3, m4a, wav or mp4, up to ${MAX_MINUTES} minutes.`;
-
-function setFile(recording) {
-  file = recording;
-  $("chosen").textContent = file ? file.name : FILE_HINT;
-  $("choose").textContent = file ? "Choose another" : "Choose a recording";
-  $("choose").classList.toggle("quiet", Boolean(file));
-  $("start").hidden = !file;
-}
-
-function minutesLong(recording) {
-  return new Promise((resolve) => {
-    const probe = new Audio(URL.createObjectURL(recording));
-    probe.onloadedmetadata = () => resolve(Number.isFinite(probe.duration) ? probe.duration / 60 : null);
-    // Some browsers can't read a format Transcribe accepts, or never answer.
-    probe.onerror = () => resolve(null);
-    setTimeout(resolve, 4000, null);
-  });
-}
-
-let picked = null; // the latest choice, even if it turns out to be unusable
-
-async function choose(recording) {
-  if (!recording) return;
-  picked = recording;
-  setFile(null);
-  $("chosen").textContent = recording.name;
-  showProblem("");
-
-  const format = recording.name.split(".").pop().toLowerCase();
-  if (!FORMATS.includes(format)) return showProblem(`That's a .${format} file. Use an mp3, m4a, wav or mp4.`);
-  if (recording.size > MAX_BYTES) return showProblem("That recording is too large. Use a file under 200 MB.");
-  const minutes = await minutesLong(recording);
-  if (recording !== picked) return;
-  if (minutes > MAX_MINUTES)
-    return showProblem(`That recording is over ${Math.floor(minutes)} minutes long. Trim it to ${MAX_MINUTES} minutes or less.`);
-
-  setFile(recording);
-}
-
-$("file").onchange = (event) => choose(event.target.files[0]);
-
-$("drop").ondragover = (event) => {
+$("ask-form").onsubmit = async (event) => {
   event.preventDefault();
-  $("drop").classList.add("over");
-};
-$("drop").ondragleave = () => $("drop").classList.remove("over");
-$("drop").ondrop = (event) => {
-  event.preventDefault();
-  $("drop").classList.remove("over");
-  choose(event.dataTransfer.files[0]);
-};
-
-$("upload").onsubmit = (event) => {
-  event.preventDefault();
-  const languages = new FormData(event.target).get("languages").split(",");
-  run(async () => {
-    showStage("uploading");
-    const { job_id, upload_url, content_type } = await api("upload-url", { filename: file.name });
-    await upload(upload_url, file, content_type);
-    await api("jobs", { job_id, languages });
-    return job_id;
-  });
-};
-
-$("again").onclick = () => {
-  history.replaceState(null, "", location.pathname);
-  location.reload();
+  const question = $("ask-text").value.trim();
+  if (!question) return;
+  const entry = RECIPES[state.recipeId];
+  const askButton = $("ask-form").querySelector("button");
+  askButton.disabled = true;
+  $("answer").hidden = false;
+  $("answer").textContent = "Looking through the recipe…";
+  $("answer-actions").hidden = true;
+  try {
+    if (!entry.askPath) throw new Error("Questions work on the baby corn sample and on recipes you make from a video or recording.");
+    const result = await api(entry.askPath, { question });
+    state.answerStep = result.step;
+    $("answer").textContent = result.answer;
+    $("answer-actions").hidden = false;
+    $("hear-step").hidden = !(result.step && entry.clips?.[result.step]);
+  } catch (error) {
+    $("answer").textContent = error.message;
+  } finally {
+    askButton.disabled = false;
+    refreshLimit();
+  }
 };
 
-function speakAnswer(text) {
+function stopSpokenAnswer() {
   speechSynthesis.cancel();
+  spokenVoice.pause();
+}
+
+function speakWithBrowser(text) {
   const spoken = new SpeechSynthesisUtterance(text);
   spoken.lang = "en-IN";
   speechSynthesis.speak(spoken);
 }
 
-$("question").onsubmit = async (event) => {
-  event.preventDefault();
-  const question = $("ask-text").value.trim();
-  if (!question) return;
-  $("answer").hidden = false;
-  $("answer").textContent = "Looking through the recipe…";
-  $("answer-actions").hidden = true;
+async function refreshLimit() {
   try {
-    const path = currentJob ? `jobs/${encodeURIComponent(currentJob)}/ask` : "sample/ask";
-    const result = await api(path, { question });
-    answerStep = result.step;
-    $("answer").textContent = result.answer;
-    $("answer-actions").hidden = false;
-    $("hear-step").hidden = !(answerStep && currentClips[answerStep]);
-    speakAnswer(result.answer);
+    const info = await (await fetch("limit", { cache: "no-store" })).json();
+    if (!info.limit) {
+      $("limit-note").hidden = true;
+      return;
+    }
+    $("limit-note").hidden = false;
+    $("limit-note").textContent = `${info.remaining} of ${info.limit} AWS requests left today for everyone.`;
+    $("start").disabled = info.remaining <= 0;
+  } catch {
+    $("limit-note").textContent = "This site allows 10 AWS requests a day for everyone.";
+  }
+}
+
+async function speakAnswer(text) {
+  voice.pause();
+  stopSpokenAnswer();
+  const button = $("speak");
+  button.disabled = true;
+  button.textContent = "Preparing the voice…";
+  try {
+    const response = await fetch("speak", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    if (response.status === 429) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.detail || "This site allows 10 AWS requests a day for everyone. Try again tomorrow.");
+    }
+    if (!response.ok) throw new Error("Polly speech failed");
+    if (spokenUrl) URL.revokeObjectURL(spokenUrl);
+    spokenUrl = URL.createObjectURL(await response.blob());
+    spokenVoice.src = spokenUrl;
+    await spokenVoice.play();
   } catch (error) {
-    $("answer").textContent = error.message;
+    if (/AWS requests/.test(error.message)) $("answer").textContent = error.message;
+    else speakWithBrowser(text);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Hear the answer";
+    refreshLimit();
+  }
+}
+
+$("speak").onclick = () => {
+  if (!spokenVoice.paused || speechSynthesis.speaking) {
+    stopSpokenAnswer();
+    return;
+  }
+  speakAnswer($("answer").textContent);
+};
+
+let stopAt = null;
+
+function playOriginal(url, start = 0, end = null) {
+  const player = $("recording-player");
+  voice.pause();
+  stopSpokenAnswer();
+  if (player.getAttribute("src") !== url) player.src = url;
+  const begin = () => {
+    player.currentTime = start || 0;
+    stopAt = end;
+    player.play();
+  };
+  if (player.readyState >= 1) begin();
+  else player.onloadedmetadata = begin;
+}
+
+$("play-all").onclick = () => {
+  const url = RECIPES[state.recipeId]?.recording;
+  if (!url) return;
+  const player = $("recording-player");
+  if (!player.paused && stopAt == null) {
+    player.pause();
+    return;
+  }
+  playOriginal(url, 0, null);
+};
+
+$("recording-player").ontimeupdate = () => {
+  const player = $("recording-player");
+  if (stopAt != null && player.currentTime >= stopAt) {
+    player.pause();
+    stopAt = null;
   }
 };
 
-$("speak").onclick = () => speakAnswer($("answer").textContent);
 $("hear-step").onclick = () => {
-  const row = $("steps").children[answerStep - 1];
-  if (row && currentClips[answerStep]) toggleVoice(row, currentClips[answerStep]);
+  const entry = RECIPES[state.recipeId];
+  const step = entry?.recipe?.steps?.find((item) => item.n === state.answerStep);
+  if (entry?.recording && step) {
+    playOriginal(entry.recording, step.start_s, step.end_s);
+    return;
+  }
+  const url = entry?.clips?.[state.answerStep];
+  if (!url) return;
+  stopSpokenAnswer();
+  voice.src = url;
+  voice.play();
 };
 
-// ---------- Start ----------
+document.body.onclick = (event) => {
+  const clip = event.target.closest("[data-clip], [data-recording]");
+  if (!clip) return;
+  if (clip.dataset.recording) {
+    playOriginal(clip.dataset.recording, Number(clip.dataset.start), Number(clip.dataset.end));
+    return;
+  }
+  stopSpokenAnswer();
+  voice.src = clip.dataset.clip;
+  voice.play();
+};
 
-setFile(null);
-$("wave").append(...LOUDNESS.map(() => el("i")));
-drawRestingWave();
+window.onhashchange = route;
 
-window.onhashchange = () => location.reload(); // someone opened a recipe's link in this tab
-const jobInLink = new URLSearchParams(location.hash.slice(1)).get("job");
-if (jobInLink) run(async () => jobInLink);
-else showSample();
+Promise.all([
+  fetch("sample/recipe.json?v=paper6").then((response) => response.json()),
+  fetch("design/halwa.json?v=paper6").then((response) => response.json()),
+]).then(([baby, halwa]) => {
+  RECIPES["baby-corn"] = { recipe: baby.recipe, clips: baby.clips || {}, recording: "sample/recording.m4a", job_id: null, askPath: "sample/ask" };
+  RECIPES.halwa = { recipe: halwa, clips: {}, recording: "sample/halwa.m4a", job_id: null, askPath: null };
+  renderLibrary();
+  route();
+  refreshLimit();
+});
+
+loadLanguages();
