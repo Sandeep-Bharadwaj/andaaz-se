@@ -43,6 +43,7 @@ const STAGES = [
   { id: "transcribing", label: "Writing down what the cook says" },
   { id: "writing", label: "Turning it into steps" },
   { id: "clipping", label: "Cutting a voice clip for each step" },
+  { id: "looking", label: "Looking at the cooking video" },
 ];
 
 const state = { recipeId: "baby-corn", lang: "en", view: "paper", tab: "recipe", editing: false };
@@ -159,6 +160,14 @@ function amountHtml(item) {
   return esc(amountCell(item));
 }
 
+function visualHtml(recipeId, step) {
+  const cue = step.visual_cue;
+  const frame = RECIPES[recipeId]?.frames?.[step.n];
+  if (!cue && !frame) return "";
+  const amount = cue?.estimated_amount ? ` ${esc(cue.estimated_amount)}${cue.is_estimate ? " (estimate)" : ""}` : "";
+  return `${frame ? `<img class="thumb" src="${esc(frame)}" alt="Step ${step.n} from the video">` : ""}${cue?.visual_cue ? `<p class="seen">${esc(cue.visual_cue)}${amount}</p>` : ""}`;
+}
+
 function clipButton(recipeId, step) {
   const entry = RECIPES[recipeId];
   if (entry?.recording) {
@@ -226,6 +235,7 @@ function renderPaper(recipeId, recipe) {
           ${step.heat ? `<p>${copy.heat}: ${esc(step.heat)}</p>` : ""}
           ${step.time_hint ? `<p>${copy.time}: ${esc(step.time_hint)}</p>` : ""}
           ${(step.vague_notes || []).map((note) => `<p class="note">${esc(note)}</p>`).join("")}
+          ${visualHtml(recipeId, step)}
           ${clipButton(recipeId, step)}
         </div>
       </article>`).join("")}</div>
@@ -244,6 +254,7 @@ function renderSteps(recipeId, recipe) {
         ${step.words ? `<p class="said">${esc(step.words)}</p>` : ""}
         ${step.cue ? `<p>Ready when: ${esc(step.cue)}</p>` : ""}
         ${(step.vague_notes || []).map((note) => `<p class="note">${esc(note)}</p>`).join("")}
+        ${visualHtml(recipeId, step)}
         ${clipButton(recipeId, step)}
       </div>
     </details>
@@ -301,7 +312,7 @@ async function openJob(jobId) {
   if (!RECIPES[jobId]) {
     const job = await api(`jobs/${encodeURIComponent(jobId)}`);
     if (job.status !== "done") throw new Error("That recipe is still being made.");
-    RECIPES[jobId] = { recipe: job.recipe, clips: job.clips || {}, recording: job.recording || null, job_id: jobId, askPath: `jobs/${encodeURIComponent(jobId)}/ask` };
+    RECIPES[jobId] = { recipe: job.recipe, clips: job.clips || {}, frames: job.frames || {}, recording: job.recording || null, job_id: jobId, askPath: `jobs/${encodeURIComponent(jobId)}/ask` };
     renderLibrary();
   }
   showRecipe(jobId);
@@ -357,6 +368,7 @@ $("view").onclick = (event) => {
 document.querySelector(".tabs").onclick = (event) => {
   const button = event.target.closest("button");
   if (!button) return;
+  if (button.dataset.tab !== "ask") cancelListening();
   state.tab = button.dataset.tab;
   showRecipe(state.recipeId);
 };
@@ -473,7 +485,7 @@ $("new").onsubmit = async (event) => {
     history.replaceState(null, "", `#job=${encodeURIComponent(jobId)}`);
     showStage("transcribing");
     const job = await followJob(jobId);
-    RECIPES[jobId] = { recipe: job.recipe, clips: job.clips || {}, recording: job.recording || null, job_id: jobId, askPath: `jobs/${encodeURIComponent(jobId)}/ask` };
+    RECIPES[jobId] = { recipe: job.recipe, clips: job.clips || {}, frames: job.frames || {}, recording: job.recording || null, job_id: jobId, askPath: `jobs/${encodeURIComponent(jobId)}/ask` };
     renderLibrary();
     location.hash = `#recipe/${jobId}`;
   } catch (error) {
@@ -687,7 +699,9 @@ function playAnswer(turn) {
 }
 
 function chatSpeechEnded() {
-  if ($("hands-free").checked && state.tab === "ask" && !$("recipe").hidden && !chatBusy) setTimeout(startListening, 400);
+  if ($("hands-free").checked && state.tab === "ask" && !$("recipe").hidden && !chatBusy && !ear.active && !ear.starting && !ear.finishing) {
+    setTimeout(startListening, 400);
+  }
 }
 spokenVoice.onended = () => {
   if (spokenVoice.src.startsWith("data:audio/mpeg")) chatSpeechEnded();
@@ -726,6 +740,7 @@ async function sendChat({ question = "", audio = null }) {
     Object.assign(turn, { pending: null, error: error.message });
     if (!turn.question) turn.question = "";
     renderChat();
+    setTimeout(chatSpeechEnded);
   } finally {
     chatBusy = false;
     $("ask-send").disabled = false;
@@ -737,7 +752,7 @@ $("ask-form").onsubmit = (event) => {
   event.preventDefault();
   if (ear.active) stopListening();
   const question = $("ask-text").value.trim();
-  if (!question || chatBusy) return;
+  if (!question || chatBusy || ear.finishing) return;
   unlockAudio();
   sendChat({ question });
 };
@@ -751,7 +766,7 @@ $("chat-log").onclick = (event) => {
 
 $("chat-suggest").onclick = (event) => {
   const chip = event.target.closest("[data-suggest]");
-  if (!chip || chatBusy) return;
+  if (!chip || chatBusy || ear.finishing) return;
   unlockAudio();
   sendChat({ question: chip.dataset.suggest });
 };
@@ -844,7 +859,7 @@ function readEvent(buffer) {
 const QUIET_TO_STOP_S = 1.3; // this long of quiet after speaking ends the question
 const WAIT_FOR_SPEECH_S = 8;
 const LONGEST_QUESTION_S = 25;
-const ear = { active: false, ctx: null, stream: null, node: null, socket: null, pcm: [], sent: 0, link: null, linkPromise: null,
+const ear = { active: false, starting: false, finishing: false, generation: 0, ctx: null, stream: null, node: null, socket: null, pcm: [], sent: 0, link: null, linkPromise: null, linkLanguage: null,
   streamingOff: false, failed: false, heard: false, quietS: 0, noise: 0, elapsedS: 0, finals: [], partial: "", lastWasSpoken: false };
 
 function toPcm16(input, rate) {
@@ -887,19 +902,24 @@ function showListening(text) {
 }
 
 async function streamingLink() {
-  if (ear.link && ear.link.until > Date.now()) return ear.link.url;
-  ear.linkPromise ||= api("listen-url", { language: $("chat-lang").value })
-    .then((result) => (ear.link = { url: result.url, until: Date.now() + 4 * 60 * 1000, language: $("chat-lang").value }).url)
-    .finally(() => (ear.linkPromise = null));
+  const language = $("chat-lang").value;
+  if (ear.link && ear.link.until > Date.now() && ear.link.language === language) return ear.link.url;
+  if (!ear.linkPromise || ear.linkLanguage !== language) {
+    ear.linkLanguage = language;
+    ear.linkPromise = api("listen-url", { language })
+      .then((result) => (ear.link = { url: result.url, until: Date.now() + 4 * 60 * 1000, language }).url)
+      .finally(() => { if (ear.linkLanguage === language) ear.linkPromise = null; });
+  }
   return ear.linkPromise;
 }
 
 function openStream() {
   if (ear.streamingOff || ear.socket) return;
   if (ear.link && ear.link.language !== $("chat-lang").value) ear.link = null;
+  const generation = ear.generation;
   ear.socket = "opening";
   streamingLink().then((url) => {
-    if (!ear.active && !ear.pcm.length) return;
+    if (generation !== ear.generation || (!ear.active && !ear.finishing)) return;
     const socket = new WebSocket(url);
     socket.binaryType = "arraybuffer";
     ear.socket = socket;
@@ -924,6 +944,7 @@ function openStream() {
     socket.onerror = () => { ear.failed = true; };
     socket.onclose = () => { if (!ear.finals.length && !ear.partial) ear.failed = true; ear.closed?.(); };
   }).catch((error) => {
+    if (generation !== ear.generation) return;
     ear.failed = true;
     ear.linkError = error.message;
   });
@@ -931,10 +952,12 @@ function openStream() {
 
 async function startListening() {
   if (ear.active) return stopListening();
-  if (chatBusy) return;
+  if (chatBusy || ear.starting || ear.finishing) return;
   unlockAudio();
   stopSpokenAnswer();
   voice.pause();
+  ear.starting = true;
+  const generation = ++ear.generation;
   // Start the audio engine inside the tap itself; iPhones won't start it later.
   ear.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
   const resumed = ear.ctx.resume().catch(() => {});
@@ -942,9 +965,16 @@ async function startListening() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   } catch {
+    ear.starting = false;
     return showListening("The browser didn't let this page use the microphone. Allow the microphone for this site, or type your question.");
   }
+  if (generation !== ear.generation) {
+    stream.getTracks().forEach((track) => track.stop());
+    ear.starting = false;
+    return;
+  }
   await resumed;
+  ear.starting = false;
   Object.assign(ear, { active: true, stream, pcm: [], sent: 0, socket: null, failed: false, heard: false, quietS: 0, noise: 0, elapsedS: 0, finals: [], partial: "", linkError: "" });
   const source = ear.ctx.createMediaStreamSource(stream);
   const node = ear.ctx.createScriptProcessor(4096, 1, 1);
@@ -963,7 +993,7 @@ async function startListening() {
     for (let i = 0; i < input.length; i++) power += input[i] * input[i];
     const level = Math.sqrt(power / input.length);
     ear.elapsedS += seconds;
-    if (ear.elapsedS < 0.35) ear.noise = Math.max(ear.noise, level);
+    if (ear.elapsedS < 0.35 && level < 0.015) ear.noise = Math.max(ear.noise, level);
     const loud = level > Math.max(0.015, ear.noise * 2.5);
     const pcm = toPcm16(input, ear.ctx.sampleRate);
     ear.pcm.push(pcm);
@@ -983,8 +1013,27 @@ async function startListening() {
   showListening("Listening… ask your question");
 }
 
+function cancelListening() {
+  ear.generation += 1;
+  ear.starting = false;
+  ear.finishing = false;
+  if (ear.active) {
+    ear.active = false;
+    ear.node.onaudioprocess = null;
+    ear.source.disconnect();
+    ear.node.disconnect();
+    ear.stream.getTracks().forEach((track) => track.stop());
+  }
+  if (ear.socket && ear.socket !== "opening" && ear.socket.readyState <= WebSocket.OPEN) ear.socket.close();
+  ear.socket = null;
+  $("mic").classList.remove("on");
+  $("mic").setAttribute("aria-label", "Ask by voice");
+  showListening("");
+}
+
 async function stopListening() {
-  if (!ear.active) return;
+  if (!ear.active || ear.finishing) return;
+  ear.finishing = true;
   ear.active = false;
   ear.node.onaudioprocess = null;
   ear.source.disconnect();
@@ -992,7 +1041,12 @@ async function stopListening() {
   ear.stream.getTracks().forEach((track) => track.stop());
   $("mic").classList.remove("on");
   $("mic").setAttribute("aria-label", "Ask by voice");
-  if (!ear.heard) return showListening("I didn't hear a question. Tap the mic and try again, or type it.");
+  if (!ear.heard) {
+    ear.finishing = false;
+    showListening("I didn't hear a question. Tap the mic and try again, or type it.");
+    if ($("hands-free").checked) chatSpeechEnded();
+    return;
+  }
   showListening("Writing down your question…");
   const socket = ear.socket;
   if (socket && socket !== "opening" && socket.readyState === WebSocket.OPEN) {
@@ -1008,27 +1062,32 @@ async function stopListening() {
     ear.closed = done;
     if (!socket || finished() || (socket !== "opening" && socket.readyState === WebSocket.CLOSED)) done(); // nothing to wait for
   });
+  ear.generation += 1; // a streaming link that arrives after this belongs to the next question
   ear.closed = null;
   if (ear.socket && ear.socket !== "opening" && ear.socket.readyState <= WebSocket.OPEN) ear.socket.close();
   ear.socket = null;
   showListening("");
   const words = [...ear.finals, ear.partial].join(" ").trim();
-  if (words) {
-    ear.lastWasSpoken = true;
-    return sendChat({ question: words.slice(0, 400) });
+  try {
+    if (words) {
+      ear.lastWasSpoken = true;
+      return await sendChat({ question: words.slice(0, 400) });
+    }
+    if (ear.linkError && /AWS requests/.test(ear.linkError)) return showListening(ear.linkError);
+    // Streaming wasn't available, so send the recorded question and let Transcribe write it down on the server.
+    ear.streamingOff ||= ear.failed; // later questions go straight to the server
+    const pcm = new Uint8Array(ear.pcm.reduce((sum, part) => sum + part.length, 0));
+    ear.pcm.reduce((at, part) => (pcm.set(part, at), at + part.length), 0);
+    await sendChat({ audio: base64(wavFile(pcm)) });
+  } finally {
+    ear.finishing = false;
   }
-  if (ear.linkError && /AWS requests/.test(ear.linkError)) return showListening(ear.linkError);
-  // Streaming wasn't available, so send the recorded question and let Transcribe write it down on the server.
-  ear.streamingOff ||= ear.failed; // later questions go straight to the server
-  const pcm = new Uint8Array(ear.pcm.reduce((sum, part) => sum + part.length, 0));
-  ear.pcm.reduce((at, part) => (pcm.set(part, at), at + part.length), 0);
-  sendChat({ audio: base64(wavFile(pcm)) });
 }
 
 $("mic").hidden = !(navigator.mediaDevices?.getUserMedia && (window.AudioContext || window.webkitAudioContext) && window.WebSocket);
 $("mic").onclick = startListening;
-$("chat-lang").onchange = () => { ear.link = null; };
-window.addEventListener("hashchange", () => { if (ear.active) stopListening(); });
+$("chat-lang").onchange = () => { ear.link = null; ear.linkPromise = null; ear.linkLanguage = null; };
+window.addEventListener("hashchange", () => { if (ear.active || ear.starting) cancelListening(); });
 
 function stopSpokenAnswer() {
   speechSynthesis.cancel();
