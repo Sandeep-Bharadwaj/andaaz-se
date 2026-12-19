@@ -4,15 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Andaaz Se</title>
-  <meta name="description" content="Add a recording and get a recipe sheet, with the cook's voice on each step.">
+  <meta name="description" content="Record a family cook making a festive dish and get a step-by-step recipe, with the cook's own voice on each step.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Noto+Sans+Bengali:wght@400..700&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Sans+Gujarati:wght@400..700&family=Noto+Sans+Gurmukhi:wght@400..700&family=Noto+Sans+Kannada:wght@400..700&family=Noto+Sans+Malayalam:wght@400..700&family=Noto+Sans+Oriya:wght@400..700&family=Noto+Sans+Tamil:wght@400..700&family=Noto+Sans+Telugu:wght@400..700&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap">
-  <link rel="stylesheet" href="styles.css?v=paper9">
+  <link rel="stylesheet" href="styles.css?v=winter3">
 </head>
 <body>
   <svg class="sprite" aria-hidden="true">
     <symbol id="i-recipes" viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M15 4v3h3"/><path d="M9 11h6M9 14h6M9 17h4"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></symbol>
     <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-record" viewBox="0 0 24 24"><path d="M4 12h2l2-5 3 10 3-8 2 3h4"/></symbol>
     <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 15h6M10 18h4"/></symbol>
@@ -34,8 +35,8 @@
     </div>
     <div class="hero" id="home-hero">
       <div>
-        <h1>Add a recording of someone cooking.</h1>
-        <p class="lede">The recipe keeps the cook’s own amounts, marks every guess, and puts a short voice clip on each step.</p>
+        <h1>Record the festive dishes before the season ends.</h1>
+        <p class="lede">Winter brings out the dishes one person in the family knows by heart: gajar ka halwa, Sankranti ellu bella, Christmas plum cake. Record them while they cook. Andaaz Se writes the recipe in their own words, marks every guess, and keeps their voice on each step.</p>
       </div>
       <form id="new" class="maker">
         <label class="drop" id="file-field">
@@ -43,6 +44,16 @@
           <span class="button">Choose a recording</span>
           <span id="chosen">mp3, m4a, wav or mp4</span>
         </label>
+        <div class="recorder" id="recorder" hidden>
+          <span class="or">or</span>
+          <button class="text-btn" type="button" id="record"><svg><use href="#i-mic"/></svg>Record while they cook</button>
+          <div class="recording-now" id="recording-now" hidden>
+            <p role="status"><span class="rec-dot" aria-hidden="true"></span><strong id="record-time">0:00</strong> Recording. Keep this page open and the phone near the stove.</p>
+            <button class="button" type="button" id="record-stop">Stop and make the recipe</button>
+            <button class="text-btn" type="button" id="record-cancel">Discard</button>
+          </div>
+          <a class="text-btn" id="save-recording" hidden>Save the recording on this phone</a>
+        </div>
 
         <label class="field">The cook is speaking
           <select id="spoken"></select>
@@ -54,7 +65,7 @@
         <p class="hint" id="language-note"></p>
 
         <button class="button" type="submit" id="start">Make the recipe</button>
-        <p class="hint" id="hint">A recording of up to 20 minutes that you made, or have permission to use.</p>
+        <p class="hint" id="hint">A recording of up to 8 minutes that you made, or have permission to use.</p>
         <p class="hint" id="limit-note">This site allows 10 AWS requests a day for everyone.</p>
         <p class="problem" id="problem" role="alert" hidden></p>
         <div class="progress" id="progress" hidden>
@@ -120,6 +131,7 @@
             <h2>Ask the cook</h2>
             <p>These amounts were missing or unclear in the recording.</p>
             <ul id="cook-questions"></ul>
+            <a class="button whatsapp" id="whatsapp" target="_blank" rel="noopener" hidden>Send these questions on WhatsApp</a>
           </section>
           <section class="ask-block">
             <h2>Ask about this recipe</h2>
@@ -142,8 +154,8 @@
   </main>
 
   <footer>
-    <p>Built on AWS for Winter Hacks 2026.</p>
+    <p>Built on AWS for Winter Hacks 2026, with Amazon S3, Transcribe, Bedrock and Polly.</p>
   </footer>
-  <script src="app.js?v=paper9"></script>
+  <script src="app.js?v=winter3"></script>
 </body>
 </html>

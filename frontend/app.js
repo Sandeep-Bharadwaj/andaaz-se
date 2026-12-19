@@ -35,7 +35,8 @@ const TEXT = {
 };
 
 const FORMATS = ["mp3", "m4a", "wav", "mp4"];
-const MAX_MINUTES = 20;
+let MAX_MINUTES = 8; // the live site's limit until the server's /limit says otherwise
+let requestsLeft = null; // today's AWS requests left for everyone, from /limit; null when unknown or unlimited
 const MAX_BYTES = 200 * 1024 * 1024;
 const STAGES = [
   { id: "uploading", label: "Uploading the recording" },
@@ -250,7 +251,16 @@ function renderSteps(recipeId, recipe) {
 }
 
 function renderAsk(recipe) {
-  $("cook-questions").innerHTML = (recipe.questions_for_cook || []).map((question) => `<li>${esc(question)}</li>`).join("");
+  const questions = recipe.questions_for_cook || [];
+  $("cook-questions").innerHTML = questions.map((question) => `<li>${esc(question)}</li>`).join("");
+  $("whatsapp").hidden = !questions.length;
+  if (questions.length) {
+    const jobId = RECIPES[state.recipeId]?.job_id;
+    const dish = recipe.title.replace(/\s*\(.*\)\s*$/, ""); // drop notes such as "(the name was cut off)"
+    const lines = [`Questions about your ${dish} recipe:`, ...questions.map((question, i) => `${i + 1}. ${question}`)];
+    if (jobId) lines.push("", `The recipe so far: ${location.origin}${location.pathname}#job=${encodeURIComponent(jobId)}`);
+    $("whatsapp").href = `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
+  }
   $("answer").hidden = true;
   $("answer-actions").hidden = true;
 }
@@ -452,6 +462,7 @@ $("new").onsubmit = async (event) => {
   showProblem("");
   if (!file) return showProblem("Choose a recording.");
   $("start").disabled = true;
+  $("record").disabled = true;
   $("progress").hidden = false;
   $("hint").hidden = true;
   try {
@@ -459,6 +470,7 @@ $("new").onsubmit = async (event) => {
     const started = await api("upload-url", { filename: file.name });
     await upload(started.upload_url, file, started.content_type);
     await api("jobs", { job_id: started.job_id, languages });
+    kitchen.unsent = false; // the recording is in S3 now, and the recipe page links to it
     const jobId = started.job_id;
     history.replaceState(null, "", `#job=${encodeURIComponent(jobId)}`);
     showStage("transcribing");
@@ -471,9 +483,141 @@ $("new").onsubmit = async (event) => {
   } finally {
     $("progress").hidden = true;
     $("hint").hidden = false;
+    $("record").disabled = false;
     refreshLimit();
   }
 };
+
+// ---------- Recording in the kitchen ----------
+// The phone records the cook while they cook; stopping sends the recording through the same steps as a chosen file.
+
+const RECORDING_FORMATS = [
+  ["audio/webm;codecs=opus", "webm"], // Chrome, Edge, Android
+  ["audio/webm", "webm"],
+  ["audio/mp4", "m4a"], // Safari, iPhone
+  ["audio/ogg;codecs=opus", "ogg"], // Firefox
+];
+const SHORTEST_RECORDING_S = 15; // less than this cannot hold a recipe
+const STOP_EARLY_S = 10; // stop before the length limit, so the server never measures the recording as too long
+const REQUESTS_PER_RECIPE = 2; // asking for the upload link, then starting the job
+const kitchen = { recorder: null, started: 0, timer: null, wakeLock: null, starting: false, stopReason: "", unsent: false, saveUrl: null };
+
+function clock(seconds) {
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+function isRecording() {
+  return kitchen.recorder?.state === "recording";
+}
+
+async function keepScreenOn() {
+  try {
+    kitchen.wakeLock = await navigator.wakeLock?.request("screen");
+  } catch {
+    kitchen.wakeLock = null; // not allowed or not supported: the recording still works while the page stays open
+  }
+}
+
+function showRecorder(recording) {
+  $("record").hidden = recording;
+  $("recording-now").hidden = !recording;
+  $("file-field").classList.toggle("off", recording);
+  $("file").disabled = recording;
+  $("start").hidden = recording;
+}
+
+async function startRecording() {
+  if (kitchen.starting || isRecording()) return; // a second tap while the microphone opens
+  showProblem("");
+  kitchen.starting = true;
+  $("record").disabled = true;
+  try {
+    await refreshLimit();
+    if (requestsLeft !== null && requestsLeft < REQUESTS_PER_RECIPE) {
+      return showProblem("There aren't enough AWS requests left today to make a recipe from a recording. Try again tomorrow, or record with the phone's own voice recorder and add the file then.");
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } });
+    } catch {
+      return showProblem("The browser didn't let this page use the microphone. Allow the microphone for this site, or choose a recording instead.");
+    }
+    beginRecording(stream);
+  } finally {
+    kitchen.starting = false;
+    $("record").disabled = false;
+  }
+}
+
+function beginRecording(stream) {
+  const format = RECORDING_FORMATS.find(([type]) => MediaRecorder.isTypeSupported(type));
+  const recorder = new MediaRecorder(stream, format ? { mimeType: format[0] } : undefined);
+  const chunks = []; // this recorder's own pieces, so nothing from another recording can mix in
+  recorder.ondataavailable = (event) => event.data.size && chunks.push(event.data);
+  recorder.onstop = () => finishRecording(recorder, stream, chunks); // also runs if the browser stops it, e.g. the mic is unplugged
+  kitchen.recorder = recorder;
+  kitchen.stopReason = "";
+  kitchen.started = Date.now();
+  recorder.start(1000); // save a piece every second, so a long recording is not held in one buffer
+  $("record-time").textContent = "0:00";
+  kitchen.timer = setInterval(() => {
+    const seconds = (Date.now() - kitchen.started) / 1000;
+    $("record-time").textContent = clock(seconds);
+    if (seconds >= MAX_MINUTES * 60 - STOP_EARLY_S) stopRecording("limit");
+  }, 500);
+  showRecorder(true);
+  keepScreenOn();
+}
+
+function stopRecording(reason) {
+  kitchen.stopReason = reason;
+  if (isRecording()) kitchen.recorder.stop(); // finishRecording runs once the last piece has arrived
+}
+
+function offerSave(recording) {
+  if (kitchen.saveUrl) URL.revokeObjectURL(kitchen.saveUrl);
+  kitchen.saveUrl = URL.createObjectURL(recording);
+  $("save-recording").href = kitchen.saveUrl;
+  $("save-recording").download = recording.name;
+  $("save-recording").hidden = false;
+}
+
+function finishRecording(recorder, stream, chunks) {
+  clearInterval(kitchen.timer);
+  const seconds = (Date.now() - kitchen.started) / 1000;
+  stream.getTracks().forEach((track) => track.stop());
+  kitchen.wakeLock?.release().catch(() => {});
+  kitchen.wakeLock = null;
+  showRecorder(false);
+  if (kitchen.stopReason === "discard") return;
+  if (seconds < SHORTEST_RECORDING_S) return showProblem("That recording is too short. Record the cook for longer.");
+  const type = (recorder.mimeType || chunks[0]?.type || "audio/webm").split(";")[0];
+  const extension = RECORDING_FORMATS.find(([format]) => format.split(";")[0] === type)?.[1] || "webm";
+  const at = new Date(kitchen.started);
+  const two = (n) => String(n).padStart(2, "0");
+  const stamp = `${at.getFullYear()}${two(at.getMonth() + 1)}${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}`; // the phone's own time
+  file = new File(chunks, `kitchen-recording-${stamp}.${extension}`, { type });
+  kitchen.unsent = true;
+  offerSave(file); // the family keeps their own copy, even if the recipe can't be made today
+  $("chosen").textContent = `Kitchen recording, ${clock(seconds)}`;
+  if (kitchen.stopReason === "limit") $("chosen").textContent += `, stopped at the ${MAX_MINUTES}-minute limit`;
+  if (!kitchen.stopReason) {
+    return showProblem(`The recording stopped by itself after ${clock(seconds)}. The microphone may have been switched off or disconnected. Press Make the recipe to use what was recorded.`);
+  }
+  $("new").requestSubmit();
+}
+
+$("recorder").hidden = !(window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
+$("record").onclick = startRecording;
+$("record-stop").onclick = () => stopRecording("stop");
+$("record-cancel").onclick = () => stopRecording("discard");
+document.addEventListener("visibilitychange", () => {
+  if (isRecording() && document.visibilityState === "visible") keepScreenOn(); // the screen lock is dropped when the page is hidden
+});
+window.addEventListener("beforeunload", (event) => {
+  if (isRecording() || kitchen.unsent) event.preventDefault(); // leaving would lose a recording that isn't saved anywhere yet
+});
 
 $("ask-form").onsubmit = async (event) => {
   event.preventDefault();
@@ -514,6 +658,11 @@ function speakWithBrowser(text) {
 async function refreshLimit() {
   try {
     const info = await (await fetch("limit", { cache: "no-store" })).json();
+    if (info.max_minutes) {
+      MAX_MINUTES = info.max_minutes;
+      $("hint").textContent = `A recording of up to ${MAX_MINUTES} minutes that you made, or have permission to use.`;
+    }
+    requestsLeft = info.limit ? info.remaining : null;
     if (!info.limit) {
       $("limit-note").hidden = true;
       return;
@@ -636,7 +785,7 @@ Promise.all([
   RECIPES.halwa = { recipe: halwa, clips: {}, recording: "sample/halwa.m4a", job_id: null, askPath: null };
   renderLibrary();
   route();
-  refreshLimit();
 });
 
+refreshLimit();
 loadLanguages();

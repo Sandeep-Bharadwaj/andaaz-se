@@ -204,3 +204,16 @@ footer { padding: 24px var(--gutter) 40px; border-top: 1px solid var(--line); te
   #home { display: none !important; }
   .paper { width: auto; min-height: 0; border: 0; box-shadow: none; padding: 0; }
 }
+
+/* Recording in the kitchen */
+.recorder { display: grid; gap: 10px; justify-items: center; }
+.recorder .or { color: var(--ink-soft); }
+.recording-now { display: grid; gap: 10px; width: 100%; padding: 16px; border-radius: 10px; background: var(--haldi-pale); text-align: center; }
+.rec-dot { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; background: var(--gajar); vertical-align: middle; animation: rec-pulse 1.2s ease-in-out infinite; }
+@keyframes rec-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+.drop.off { opacity: 0.5; pointer-events: none; }
+
+/* Questions for the cook, sent on WhatsApp */
+.whatsapp { width: 100%; margin-top: 14px; background: var(--ink); color: #fff; text-decoration: none; }
+.whatsapp:hover { background: #000; }
