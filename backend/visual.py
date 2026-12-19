@@ -37,6 +37,9 @@ Describe only what is visible and useful:
 - the flame level, if it is visible
 - the utensil being used
 
+Use the food names from the dish and the step. Do not rename the food.
+Do not copy an amount from the step text. Put an amount in estimated_amount only when the frames show it, such as a spoonful or how full the pan is.
+Do not say the food is fried, boiled, raw, or coated unless the frames show that.
 If the frames show nothing useful, return an empty result.
 Never invent a quantity or a cue that is not visible.
 If you estimate an amount from what you see, mark it as an estimate.
@@ -85,9 +88,33 @@ def has_video(recording: Path) -> bool:
     return "Video:" in (done.stderr or "")
 
 
-def frame_times(start_s: float, end_s: float) -> list[float]:
+def frame_times(start_s: float, end_s: float, count: int = 3) -> list[float]:
     span = end_s - start_s
-    return [round(start_s + span * fraction, 2) for fraction in FRAME_FRACTIONS]
+    fractions = (0.33, 0.67) if count == 2 else FRAME_FRACTIONS
+    return [round(start_s + span * fraction, 2) for fraction in fractions]
+
+
+def frames_per_step(step_count: int) -> int:
+    """Use 3 frames when they fit under the cap, otherwise 2."""
+    if step_count * len(FRAME_FRACTIONS) <= MAX_FRAMES:
+        return len(FRAME_FRACTIONS)
+    return 2
+
+
+def chosen_steps(steps: list[Step]) -> list[Step]:
+    """Keep every step when the frame cap allows it. Otherwise spread the looked-at steps across the recipe."""
+    per_step = frames_per_step(len(steps))
+    limit = max(1, MAX_FRAMES // per_step)
+    if len(steps) <= limit:
+        return list(steps)
+    if limit == 1:
+        return [steps[0]]
+    indexes = []
+    for slot in range(limit):
+        index = round(slot * (len(steps) - 1) / (limit - 1))
+        if index not in indexes:
+            indexes.append(index)
+    return [steps[index] for index in indexes]
 
 
 def grab_frame(video: Path, at_s: float, dest: Path) -> None:
@@ -131,14 +158,15 @@ def _throttled(error: Exception) -> bool:
     return False
 
 
-def ask_vision(frames: list[tuple[float, Path]], step: Step, client=None) -> VisualCue:
+def ask_vision(frames: list[tuple[float, Path]], step: Step, client=None, title: str = "") -> VisualCue:
     """Ask the vision model about one step. Retries when Bedrock throttles."""
     client = client or boto3.client("bedrock-runtime", region_name=config.VISION_REGION)
     times = ", ".join(f"{at:.2f}s" for at, _ in frames)
+    dish = f"Dish: {title}\n" if title else ""
     content = [
         {
             "text": (
-                f"{PROMPT}\nStep {step.n}: {step.instruction}\n"
+                f"{PROMPT}\n{dish}Step {step.n}: {step.instruction}\n"
                 f"Cook's words: {step.original_words}\n"
                 f"Frame times: {times}"
             )
@@ -194,13 +222,9 @@ def add_visual_cues(
         logging.info("Visual cues skipped for %s: audio only", video.name)
         return recipe
 
-    chosen: list[Step] = []
-    frames_used = 0
-    for step in recipe.steps:
-        if frames_used + len(FRAME_FRACTIONS) > MAX_FRAMES:
-            break
-        chosen.append(step)
-        frames_used += len(FRAME_FRACTIONS)
+    chosen = chosen_steps(recipe.steps)
+    per_step = frames_per_step(len(recipe.steps))
+    frames_used = len(chosen) * per_step
 
     calls = 0
     call_lock = threading.Lock()
@@ -209,13 +233,16 @@ def add_visual_cues(
     def one(step: Step) -> tuple[int, VisualCue | None, Path | None]:
         nonlocal calls
         frames = []
-        for at in frame_times(step.start_s, step.end_s):
+        for at in frame_times(step.start_s, step.end_s, per_step):
             dest = folder / f"step-{step.n}-{at:.2f}.jpg"
             grab_frame(video, at, dest)
             frames.append((at, dest))
         with call_lock:
             calls += 1
-        cue = ask(frames, step)
+        if ask is ask_vision:
+            cue = ask_vision(frames, step, title=recipe.title)
+        else:
+            cue = ask(frames, step)
         return step.n, cue, _best_frame(frames, cue)
 
     results: dict[int, tuple[VisualCue | None, Path | None]] = {}
@@ -244,5 +271,11 @@ def add_visual_cues(
                     ExtraArgs={"ContentType": "image/jpeg"},
                 )
 
-    logging.info("Visual cues: %s Bedrock calls, %s frames, %s steps looked at", calls, frames_used, len(chosen))
+    logging.info(
+        "Visual cues: %s Bedrock calls, %s frames, %s of %s steps looked at",
+        calls,
+        frames_used,
+        len(chosen),
+        len(recipe.steps),
+    )
     return recipe

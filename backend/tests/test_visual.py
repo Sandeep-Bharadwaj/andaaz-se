@@ -4,8 +4,8 @@ from pathlib import Path
 
 from imageio_ffmpeg import get_ffmpeg_exe
 
-from backend.agent import Recipe
-from backend.visual import VisualCue, add_visual_cues, frame_times, has_video
+from backend.agent import Recipe, Step
+from backend.visual import VisualCue, add_visual_cues, chosen_steps, frame_times, has_video
 
 
 def write_video(path: Path, seconds: float = 6) -> None:
@@ -74,6 +74,29 @@ def test_audio_only_files_are_not_treated_as_video(tmp_path):
 
 def test_frame_times_stay_inside_the_step():
     assert frame_times(10, 14) == [11.0, 12.0, 13.0]
+    assert frame_times(10, 14, 2) == [11.32, 12.68]
+
+
+def test_a_long_recipe_looks_across_the_video_not_only_the_start():
+    steps = [
+        Step(
+            n=n,
+            instruction=f"Step {n}",
+            original_words="karo",
+            cue=None,
+            time_hint=None,
+            heat=None,
+            vague_notes=[],
+            start_s=float(n),
+            end_s=float(n) + 3,
+        )
+        for n in range(1, 40)
+    ]
+    looked = chosen_steps(steps)
+    assert looked[0].n == 1
+    assert looked[-1].n == 39
+    assert len(looked) * 2 <= 30
+    assert any(step.n > 20 for step in looked)
 
 
 def test_visual_loop_gives_every_step_a_cue_or_null(tmp_path):
