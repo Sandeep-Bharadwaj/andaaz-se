@@ -45,7 +45,7 @@ const STAGES = [
   { id: "clipping", label: "Cutting a voice clip for each step" },
 ];
 
-const state = { recipeId: "baby-corn", lang: "en", view: "paper", tab: "recipe", editing: false, answerStep: null };
+const state = { recipeId: "baby-corn", lang: "en", view: "paper", tab: "recipe", editing: false };
 const voice = new Audio();
 const spokenVoice = new Audio();
 let spokenUrl = null;
@@ -261,8 +261,7 @@ function renderAsk(recipe) {
     if (jobId) lines.push("", `The recipe so far: ${location.origin}${location.pathname}#job=${encodeURIComponent(jobId)}`);
     $("whatsapp").href = `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
   }
-  $("answer").hidden = true;
-  $("answer-actions").hidden = true;
+  renderChat();
 }
 
 function showHome() {
@@ -280,7 +279,6 @@ function showRecipe(recipeId) {
     state.tab = "recipe";
     state.view = "paper";
     state.editing = false;
-    state.answerStep = null;
   }
   state.recipeId = recipeId;
   $("home-hero").hidden = true;
@@ -619,39 +617,428 @@ window.addEventListener("beforeunload", (event) => {
   if (isRecording() || kitchen.unsent) event.preventDefault(); // leaving would lose a recording that isn't saved anywhere yet
 });
 
-$("ask-form").onsubmit = async (event) => {
-  event.preventDefault();
-  const question = $("ask-text").value.trim();
-  if (!question) return;
+// ---------- Talk to the recipe ----------
+// One chat per recipe. A turn is typed or spoken; the answer comes back with Amazon Polly's voice and plays at once.
+// Spoken questions stream to Amazon Transcribe over a WebSocket, so the words appear while the person speaks.
+
+const chats = {}; // recipeId -> [{ question, spoken, answer, step, audio, voice, error, pending }]
+const HISTORY_TURNS = 4; // earlier turns sent with a question, so follow-ups like "and how long?" make sense
+let chatBusy = false;
+
+function chatPath(entry) {
+  return entry?.askPath ? entry.askPath.replace(/ask$/, "chat") : null;
+}
+
+function scriptLang(text) {
+  if (/[\u0c80-\u0cff]/.test(text)) return "kn-IN";
+  if (/[\u0900-\u097f]/.test(text)) return "hi-IN";
+  return "en-IN";
+}
+
+function suggestions(recipe) {
+  const unsaid = (recipe.ingredients || []).find((item) => !item.spoken_quantity && item.name);
+  const name = unsaid?.name.split(/[,(]/)[0].trim().toLowerCase();
+  return [
+    "What do I need?",
+    name ? `How much ${name}?` : "How much salt?",
+    "How do I know it's done?",
+  ];
+}
+
+function renderChat() {
   const entry = RECIPES[state.recipeId];
-  const askButton = $("ask-form").querySelector("button");
-  askButton.disabled = true;
-  $("answer").hidden = false;
-  $("answer").textContent = "Looking through the recipe…";
-  $("answer-actions").hidden = true;
+  const turns = chats[state.recipeId] || [];
+  $("chat-log").innerHTML = turns.map((turn, i) => {
+    const me = turn.question || turn.spoken
+      ? `<li class="me">${esc(turn.question || "…")}${turn.spoken ? '<span class="via">Spoken</span>' : ""}</li>`
+      : "";
+    let bot = "";
+    if (turn.pending) bot = `<li class="bot pending">${esc(turn.pending)}</li>`;
+    else if (turn.error) bot = `<li class="bot error">${esc(turn.error)}</li>`;
+    else if (turn.answer) {
+      const step = turn.step && entry?.recipe?.steps?.some((item) => item.n === turn.step) ? turn.step : null;
+      bot = `<li class="bot"><p>${esc(turn.answer)}</p><div class="msg-actions">
+        <button class="text-btn" type="button" data-replay="${i}">Hear it again</button>
+        ${step && (entry.recording || entry.clips?.[step]) ? `<button class="text-btn" type="button" data-hear-step="${step}">Hear the cook say step ${step}</button>` : ""}
+      </div></li>`;
+    }
+    return me + bot;
+  }).join("");
+  $("chat-log").scrollTop = $("chat-log").scrollHeight;
+  $("chat-suggest").innerHTML = turns.length || !entry
+    ? ""
+    : suggestions(entry.recipe).map((text) => `<button type="button" data-suggest="${esc(text)}">${esc(text)}</button>`).join("");
+  const lang = entry?.recipe?.language_mix?.["kn-IN"] ? "kn-IN" : "auto";
+  if ($("chat-lang").dataset.recipe !== state.recipeId) {
+    $("chat-lang").value = lang;
+    $("chat-lang").dataset.recipe = state.recipeId;
+  }
+}
+
+function playAnswer(turn) {
+  stopSpokenAnswer();
+  voice.pause();
+  if (turn.audio) {
+    spokenVoice.src = `data:audio/mpeg;base64,${turn.audio}`;
+    spokenVoice.play().catch(() => speakWithBrowser(turn.answer, scriptLang(turn.answer)));
+  } else {
+    speakWithBrowser(turn.answer, scriptLang(turn.answer)); // Polly has no Kannada voice; the phone's own voice reads it
+  }
+}
+
+function chatSpeechEnded() {
+  if ($("hands-free").checked && state.tab === "ask" && !$("recipe").hidden && !chatBusy) setTimeout(startListening, 400);
+}
+spokenVoice.onended = () => {
+  if (spokenVoice.src.startsWith("data:audio/mpeg")) chatSpeechEnded();
+};
+
+async function sendChat({ question = "", audio = null }) {
+  const entry = RECIPES[state.recipeId];
+  const recipeId = state.recipeId;
+  const turns = (chats[recipeId] ||= []);
+  const turn = { question, spoken: Boolean(audio) || ear.lastWasSpoken, pending: audio ? "Writing down your question…" : "Looking through the recipe…" };
+  ear.lastWasSpoken = false;
+  showListening("");
+  turns.push(turn);
+  $("ask-text").value = "";
+  renderChat();
+  const path = chatPath(entry);
+  if (!path) {
+    Object.assign(turn, { pending: null, error: "Chat works on the baby corn sample and on recipes you make from a recording. This one is a design preview." });
+    return renderChat();
+  }
+  chatBusy = true;
+  $("ask-send").disabled = true;
   try {
-    if (!entry.askPath) throw new Error("Questions work on the baby corn sample and on recipes you make from a video or recording.");
-    const result = await api(entry.askPath, { question });
-    state.answerStep = result.step;
-    $("answer").textContent = result.answer;
-    $("answer-actions").hidden = false;
-    $("hear-step").hidden = !(result.step && entry.clips?.[result.step]);
+    const history = turns.slice(0, -1).filter((item) => item.answer).slice(-HISTORY_TURNS).map((item) => ({ question: item.question.slice(0, 400), answer: item.answer.slice(0, 600) }));
+    const body = { language: $("chat-lang").value, history, speak: $("speak-answers").checked };
+    if (audio) body.audio = audio;
+    else body.question = question;
+    const result = await api(path, body);
+    Object.assign(turn, { pending: null, question: result.question, answer: result.answer, step: result.step, audio: result.audio });
+    if (state.recipeId === recipeId) {
+      renderChat();
+      if ($("speak-answers").checked) playAnswer(turn);
+      else setTimeout(chatSpeechEnded); // nothing to wait for, so hands-free listens again now
+    }
   } catch (error) {
-    $("answer").textContent = error.message;
+    Object.assign(turn, { pending: null, error: error.message });
+    if (!turn.question) turn.question = "";
+    renderChat();
   } finally {
-    askButton.disabled = false;
+    chatBusy = false;
+    $("ask-send").disabled = false;
     refreshLimit();
   }
+}
+
+$("ask-form").onsubmit = (event) => {
+  event.preventDefault();
+  if (ear.active) stopListening();
+  const question = $("ask-text").value.trim();
+  if (!question || chatBusy) return;
+  unlockAudio();
+  sendChat({ question });
 };
+
+$("chat-log").onclick = (event) => {
+  const replay = event.target.closest("[data-replay]");
+  if (replay) return playAnswer((chats[state.recipeId] || [])[Number(replay.dataset.replay)]);
+  const step = event.target.closest("[data-hear-step]");
+  if (step) hearStep(Number(step.dataset.hearStep));
+};
+
+$("chat-suggest").onclick = (event) => {
+  const chip = event.target.closest("[data-suggest]");
+  if (!chip || chatBusy) return;
+  unlockAudio();
+  sendChat({ question: chip.dataset.suggest });
+};
+
+// iPhones only let a page play sound it started from a tap, so the first tap plays a moment of silence
+// on the same player the answers use.
+let audioUnlocked = false;
+function unlockAudio() {
+  if (audioUnlocked || !spokenVoice.paused) return;
+  audioUnlocked = true;
+  spokenVoice.src = URL.createObjectURL(new Blob([wavFile(new Int16Array(1600))], { type: "audio/wav" }));
+  spokenVoice.play().catch(() => { audioUnlocked = false; });
+}
+
+// ----- Amazon Transcribe streaming: the AWS event-stream format, written by hand -----
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes, end = bytes.length) {
+  let c = 0xffffffff;
+  for (let i = 0; i < end; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+const AUDIO_EVENT_HEADERS = (() => {
+  const text = new TextEncoder();
+  const parts = Object.entries({ ":content-type": "application/octet-stream", ":event-type": "AudioEvent", ":message-type": "event" }).map(([name, value]) => {
+    const n = text.encode(name), v = text.encode(value);
+    const part = new Uint8Array(1 + n.length + 3 + v.length);
+    const view = new DataView(part.buffer);
+    part[0] = n.length;
+    part.set(n, 1);
+    part[1 + n.length] = 7; // a string value
+    view.setUint16(2 + n.length, v.length);
+    part.set(v, 4 + n.length);
+    return part;
+  });
+  const all = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  parts.reduce((at, part) => (all.set(part, at), at + part.length), 0);
+  return all;
+})();
+
+function audioEvent(pcm) {
+  const total = 12 + AUDIO_EVENT_HEADERS.length + pcm.length + 4;
+  const frame = new Uint8Array(total);
+  const view = new DataView(frame.buffer);
+  view.setUint32(0, total);
+  view.setUint32(4, AUDIO_EVENT_HEADERS.length);
+  view.setUint32(8, crc32(frame, 8));
+  frame.set(AUDIO_EVENT_HEADERS, 12);
+  frame.set(pcm, 12 + AUDIO_EVENT_HEADERS.length);
+  view.setUint32(total - 4, crc32(frame, total - 4));
+  return frame;
+}
+
+const HEADER_SIZES = { 0: 0, 1: 0, 2: 1, 3: 2, 4: 4, 5: 8, 8: 8, 9: 16 };
+
+function readEvent(buffer) {
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  const total = view.getUint32(0);
+  const headersEnd = 12 + view.getUint32(4);
+  const text = new TextDecoder();
+  const headers = {};
+  for (let i = 12; i < headersEnd;) {
+    const name = text.decode(bytes.subarray(i + 1, i + 1 + bytes[i]));
+    i += 1 + bytes[i];
+    const type = bytes[i++];
+    if (type === 6 || type === 7) {
+      const length = view.getUint16(i);
+      headers[name] = text.decode(bytes.subarray(i + 2, i + 2 + length));
+      i += 2 + length;
+    } else {
+      i += HEADER_SIZES[type] ?? Infinity;
+    }
+  }
+  return { headers, body: text.decode(bytes.subarray(headersEnd, total - 4)) };
+}
+
+// ----- The microphone: 16 kHz PCM, end-of-speech detection, live captions -----
+
+const QUIET_TO_STOP_S = 1.3; // this long of quiet after speaking ends the question
+const WAIT_FOR_SPEECH_S = 8;
+const LONGEST_QUESTION_S = 25;
+const ear = { active: false, ctx: null, stream: null, node: null, socket: null, pcm: [], sent: 0, link: null, linkPromise: null,
+  streamingOff: false, failed: false, heard: false, quietS: 0, noise: 0, elapsedS: 0, finals: [], partial: "", lastWasSpoken: false };
+
+function toPcm16(input, rate) {
+  const ratio = rate / 16000;
+  const length = Math.floor(input.length / ratio);
+  const out = new Uint8Array(length * 2);
+  const view = new DataView(out.buffer);
+  for (let i = 0; i < length; i++) {
+    const from = Math.floor(i * ratio), to = Math.max(from + 1, Math.floor((i + 1) * ratio));
+    let sum = 0;
+    for (let j = from; j < to; j++) sum += input[j];
+    const sample = Math.max(-1, Math.min(1, sum / (to - from)));
+    view.setInt16(i * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+  }
+  return out;
+}
+
+function wavFile(samples) {
+  const pcm = samples instanceof Uint8Array ? samples : new Uint8Array(samples.buffer);
+  const file = new Uint8Array(44 + pcm.length);
+  const view = new DataView(file.buffer);
+  const ascii = (at, word) => [...word].forEach((ch, i) => (file[at + i] = ch.charCodeAt(0)));
+  ascii(0, "RIFF"); view.setUint32(4, 36 + pcm.length, true); ascii(8, "WAVE");
+  ascii(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, 16000, true); view.setUint32(28, 32000, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  ascii(36, "data"); view.setUint32(40, pcm.length, true);
+  file.set(pcm, 44);
+  return file;
+}
+
+function base64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+function showListening(text) {
+  $("listening").hidden = !text;
+  $("listening").textContent = text || "";
+}
+
+async function streamingLink() {
+  if (ear.link && ear.link.until > Date.now()) return ear.link.url;
+  ear.linkPromise ||= api("listen-url", { language: $("chat-lang").value })
+    .then((result) => (ear.link = { url: result.url, until: Date.now() + 4 * 60 * 1000, language: $("chat-lang").value }).url)
+    .finally(() => (ear.linkPromise = null));
+  return ear.linkPromise;
+}
+
+function openStream() {
+  if (ear.streamingOff || ear.socket) return;
+  if (ear.link && ear.link.language !== $("chat-lang").value) ear.link = null;
+  ear.socket = "opening";
+  streamingLink().then((url) => {
+    if (!ear.active && !ear.pcm.length) return;
+    const socket = new WebSocket(url);
+    socket.binaryType = "arraybuffer";
+    ear.socket = socket;
+    socket.onopen = () => {
+      for (; ear.sent < ear.pcm.length; ear.sent++) socket.send(audioEvent(ear.pcm[ear.sent]));
+      if (!ear.active) socket.send(audioEvent(new Uint8Array(0)));
+    };
+    socket.onmessage = (message) => {
+      const { headers, body } = readEvent(message.data);
+      if (headers[":message-type"] !== "event") {
+        ear.failed = true;
+        console.warn("Transcribe streaming:", headers[":exception-type"], body);
+        return;
+      }
+      for (const result of JSON.parse(body).Transcript?.Results || []) {
+        const words = result.Alternatives?.[0]?.Transcript || "";
+        if (result.IsPartial) ear.partial = words;
+        else { ear.finals.push(words); ear.partial = ""; }
+      }
+      $("ask-text").value = [...ear.finals, ear.partial].join(" ").trim();
+    };
+    socket.onerror = () => { ear.failed = true; };
+    socket.onclose = () => { if (!ear.finals.length && !ear.partial) ear.failed = true; ear.closed?.(); };
+  }).catch((error) => {
+    ear.failed = true;
+    ear.linkError = error.message;
+  });
+}
+
+async function startListening() {
+  if (ear.active) return stopListening();
+  if (chatBusy) return;
+  unlockAudio();
+  stopSpokenAnswer();
+  voice.pause();
+  // Start the audio engine inside the tap itself; iPhones won't start it later.
+  ear.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+  const resumed = ear.ctx.resume().catch(() => {});
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch {
+    return showListening("The browser didn't let this page use the microphone. Allow the microphone for this site, or type your question.");
+  }
+  await resumed;
+  Object.assign(ear, { active: true, stream, pcm: [], sent: 0, socket: null, failed: false, heard: false, quietS: 0, noise: 0, elapsedS: 0, finals: [], partial: "", linkError: "" });
+  const source = ear.ctx.createMediaStreamSource(stream);
+  const node = ear.ctx.createScriptProcessor(4096, 1, 1);
+  const mute = ear.ctx.createGain();
+  mute.gain.value = 0;
+  source.connect(node);
+  node.connect(mute);
+  mute.connect(ear.ctx.destination);
+  ear.node = node;
+  ear.source = source;
+  node.onaudioprocess = (event) => {
+    if (!ear.active) return;
+    const input = event.inputBuffer.getChannelData(0);
+    const seconds = input.length / ear.ctx.sampleRate;
+    let power = 0;
+    for (let i = 0; i < input.length; i++) power += input[i] * input[i];
+    const level = Math.sqrt(power / input.length);
+    ear.elapsedS += seconds;
+    if (ear.elapsedS < 0.35) ear.noise = Math.max(ear.noise, level);
+    const loud = level > Math.max(0.015, ear.noise * 2.5);
+    const pcm = toPcm16(input, ear.ctx.sampleRate);
+    ear.pcm.push(pcm);
+    if (loud && !ear.heard) {
+      ear.heard = true;
+      openStream(); // ask for the streaming link only once someone speaks, so silence costs nothing
+    }
+    if (ear.socket?.readyState === WebSocket.OPEN) for (; ear.sent < ear.pcm.length; ear.sent++) ear.socket.send(audioEvent(ear.pcm[ear.sent]));
+    ear.quietS = loud ? 0 : ear.quietS + seconds;
+    if (ear.heard && ear.quietS >= QUIET_TO_STOP_S) stopListening();
+    else if (!ear.heard && ear.elapsedS >= WAIT_FOR_SPEECH_S) stopListening();
+    else if (ear.elapsedS >= LONGEST_QUESTION_S) stopListening();
+  };
+  $("mic").classList.add("on");
+  $("mic").setAttribute("aria-label", "Stop listening");
+  $("ask-text").value = "";
+  showListening("Listening… ask your question");
+}
+
+async function stopListening() {
+  if (!ear.active) return;
+  ear.active = false;
+  ear.node.onaudioprocess = null;
+  ear.source.disconnect();
+  ear.node.disconnect();
+  ear.stream.getTracks().forEach((track) => track.stop());
+  $("mic").classList.remove("on");
+  $("mic").setAttribute("aria-label", "Ask by voice");
+  if (!ear.heard) return showListening("I didn't hear a question. Tap the mic and try again, or type it.");
+  showListening("Writing down your question…");
+  const socket = ear.socket;
+  if (socket && socket !== "opening" && socket.readyState === WebSocket.OPEN) {
+    for (; ear.sent < ear.pcm.length; ear.sent++) socket.send(audioEvent(ear.pcm[ear.sent]));
+    socket.send(audioEvent(new Uint8Array(0))); // tells Transcribe the question is over; it sends the last words and closes
+  }
+  // Wait for Transcribe's last words, or for the streaming link to fail.
+  await new Promise((resolve) => {
+    const done = () => { clearTimeout(timer); clearInterval(check); resolve(); };
+    const timer = setTimeout(done, 4000);
+    const finished = () => ear.finals.length && !ear.partial; // Transcribe already sent the last words
+    const check = setInterval(() => { if (finished() || (ear.failed && !ear.partial)) done(); }, 100);
+    ear.closed = done;
+    if (!socket || finished() || (socket !== "opening" && socket.readyState === WebSocket.CLOSED)) done(); // nothing to wait for
+  });
+  ear.closed = null;
+  if (ear.socket && ear.socket !== "opening" && ear.socket.readyState <= WebSocket.OPEN) ear.socket.close();
+  ear.socket = null;
+  showListening("");
+  const words = [...ear.finals, ear.partial].join(" ").trim();
+  if (words) {
+    ear.lastWasSpoken = true;
+    return sendChat({ question: words.slice(0, 400) });
+  }
+  if (ear.linkError && /AWS requests/.test(ear.linkError)) return showListening(ear.linkError);
+  // Streaming wasn't available, so send the recorded question and let Transcribe write it down on the server.
+  ear.streamingOff ||= ear.failed; // later questions go straight to the server
+  const pcm = new Uint8Array(ear.pcm.reduce((sum, part) => sum + part.length, 0));
+  ear.pcm.reduce((at, part) => (pcm.set(part, at), at + part.length), 0);
+  sendChat({ audio: base64(wavFile(pcm)) });
+}
+
+$("mic").hidden = !(navigator.mediaDevices?.getUserMedia && (window.AudioContext || window.webkitAudioContext) && window.WebSocket);
+$("mic").onclick = startListening;
+$("chat-lang").onchange = () => { ear.link = null; };
+window.addEventListener("hashchange", () => { if (ear.active) stopListening(); });
 
 function stopSpokenAnswer() {
   speechSynthesis.cancel();
   spokenVoice.pause();
 }
 
-function speakWithBrowser(text) {
+function speakWithBrowser(text, lang = "en-IN") {
   const spoken = new SpeechSynthesisUtterance(text);
-  spoken.lang = "en-IN";
+  spoken.lang = lang;
+  spoken.onend = () => chatSpeechEnded();
   speechSynthesis.speak(spoken);
 }
 
@@ -671,48 +1058,9 @@ async function refreshLimit() {
     $("limit-note").textContent = `${info.remaining} of ${info.limit} AWS requests left today for everyone.`;
     $("start").disabled = info.remaining <= 0;
   } catch {
-    $("limit-note").textContent = "This site allows 10 AWS requests a day for everyone.";
+    $("limit-note").textContent = "This site allows a limited number of AWS requests a day for everyone.";
   }
 }
-
-async function speakAnswer(text) {
-  voice.pause();
-  stopSpokenAnswer();
-  const button = $("speak");
-  button.disabled = true;
-  button.textContent = "Preparing the voice…";
-  try {
-    const response = await fetch("speak", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    });
-    if (response.status === 429) {
-      const payload = await response.json().catch(() => ({}));
-      throw new Error(payload.detail || "This site allows 10 AWS requests a day for everyone. Try again tomorrow.");
-    }
-    if (!response.ok) throw new Error("Polly speech failed");
-    if (spokenUrl) URL.revokeObjectURL(spokenUrl);
-    spokenUrl = URL.createObjectURL(await response.blob());
-    spokenVoice.src = spokenUrl;
-    await spokenVoice.play();
-  } catch (error) {
-    if (/AWS requests/.test(error.message)) $("answer").textContent = error.message;
-    else speakWithBrowser(text);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Hear the answer";
-    refreshLimit();
-  }
-}
-
-$("speak").onclick = () => {
-  if (!spokenVoice.paused || speechSynthesis.speaking) {
-    stopSpokenAnswer();
-    return;
-  }
-  speakAnswer($("answer").textContent);
-};
 
 let stopAt = null;
 
@@ -749,19 +1097,19 @@ $("recording-player").ontimeupdate = () => {
   }
 };
 
-$("hear-step").onclick = () => {
+function hearStep(n) {
   const entry = RECIPES[state.recipeId];
-  const step = entry?.recipe?.steps?.find((item) => item.n === state.answerStep);
+  const step = entry?.recipe?.steps?.find((item) => item.n === n);
   if (entry?.recording && step) {
     playOriginal(entry.recording, step.start_s, step.end_s);
     return;
   }
-  const url = entry?.clips?.[state.answerStep];
+  const url = entry?.clips?.[n];
   if (!url) return;
   stopSpokenAnswer();
   voice.src = url;
   voice.play();
-};
+}
 
 document.body.onclick = (event) => {
   const clip = event.target.closest("[data-clip], [data-recording]");

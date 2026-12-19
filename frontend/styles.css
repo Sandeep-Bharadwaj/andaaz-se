@@ -183,9 +183,37 @@ input[type=radio], input[type=checkbox] { width: 20px; height: 20px; margin: 0; 
 .ask-block h2 { font-size: 26px; margin-bottom: 8px; }
 .ask-block ul { margin: 12px 0 0; list-style: none; }
 .ask-block li { padding: 10px 0; border-top: 1px solid #0002; }
-.ask-block form { display: grid; gap: 12px; margin-top: 14px; }
-.answer { margin-top: 14px; font-size: 19px; }
-.answer-actions { margin-top: 12px; }
+.ask-grid { grid-template-columns: 1.4fr 1fr; align-items: start; }
+
+/* Talk to the recipe */
+.chat { display: grid; gap: 12px; }
+.chat-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.chat-head h2 { margin: 0; }
+.chat-log { display: grid; gap: 10px; margin: 4px 0 0; padding: 0; list-style: none; max-height: 52vh; overflow-y: auto; }
+.chat-log:empty { display: none; }
+.chat-log li { max-width: 88%; padding: 10px 14px; border-radius: 14px; font-size: 18px; line-height: 1.45; border: 0; }
+.chat-log .me { justify-self: end; background: var(--ink); color: #fff; border-bottom-right-radius: 4px; }
+.chat-log .bot { justify-self: start; background: #fff; box-shadow: inset 0 0 0 1px var(--line); border-bottom-left-radius: 4px; }
+.chat-log .bot.error { color: var(--gajar); }
+.chat-log .bot.pending { color: var(--ink-soft); font-style: italic; }
+.chat-log .via { display: block; margin-top: 2px; font-size: 13px; opacity: 0.75; }
+.msg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.msg-actions button { min-height: 36px; padding: 4px 12px; font-size: 15px; }
+.chat-suggest { display: flex; flex-wrap: wrap; gap: 8px; }
+.chat-suggest:empty { display: none; }
+.chat-suggest button { min-height: 38px; padding: 6px 14px; border: 0; border-radius: 999px; background: var(--haldi-pale); color: var(--ink); font: 600 15px/1.2 var(--sans); cursor: pointer; }
+.chat-suggest button:hover { background: var(--haldi); }
+.chat-form { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
+.chat-form input { min-height: 52px; }
+.mic { display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--gajar); color: #fff; cursor: pointer; }
+.mic svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.mic.on { animation: mic-pulse 1.1s ease-in-out infinite; }
+.mic:disabled { opacity: 0.5; cursor: wait; }
+@keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 #c9381266; } 50% { box-shadow: 0 0 0 12px #c9381200; } }
+@media (prefers-reduced-motion: reduce) { .mic.on { animation: none; outline: 4px solid var(--gajar-pale); } }
+.listening { margin: 0; color: var(--gajar); font-weight: 700; }
+.chat-options { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; color: var(--ink-soft); font-size: 15px; }
+.chat-options select { margin-left: 6px; }
 
 footer { padding: 24px var(--gutter) 40px; border-top: 1px solid var(--line); text-align: center; color: var(--ink-soft); }
 
@@ -197,7 +225,7 @@ footer { padding: 24px var(--gutter) 40px; border-top: 1px solid var(--line); te
 @page { size: A4; margin: 14mm; }
 
 @media print {
-  header, footer, .recipe-bar, .tabs, .hint, .clip, .recording-bar, #steps-wrap, #ask-wrap, .answer-actions { display: none !important; }
+  header, footer, .recipe-bar, .tabs, .hint, .clip, .recording-bar, #steps-wrap, #ask-wrap { display: none !important; }
   html, body, .page, .paper-wrap { background: #fff; }
   .page { max-width: none; padding: 0; }
   #home, #recipe[hidden], #paper-wrap[hidden] { display: block !important; }

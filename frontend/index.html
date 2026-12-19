@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Noto+Sans+Bengali:wght@400..700&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Sans+Gujarati:wght@400..700&family=Noto+Sans+Gurmukhi:wght@400..700&family=Noto+Sans+Kannada:wght@400..700&family=Noto+Sans+Malayalam:wght@400..700&family=Noto+Sans+Oriya:wght@400..700&family=Noto+Sans+Tamil:wght@400..700&family=Noto+Sans+Telugu:wght@400..700&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap">
-  <link rel="stylesheet" href="styles.css?v=winter3">
+  <link rel="stylesheet" href="styles.css?v=chat3">
 </head>
 <body>
   <svg class="sprite" aria-hidden="true">
@@ -66,7 +66,7 @@
 
         <button class="button" type="submit" id="start">Make the recipe</button>
         <p class="hint" id="hint">A recording of up to 8 minutes that you made, or have permission to use.</p>
-        <p class="hint" id="limit-note">This site allows 10 AWS requests a day for everyone.</p>
+        <p class="hint" id="limit-note">This site allows a limited number of AWS requests a day for everyone.</p>
         <p class="problem" id="problem" role="alert" hidden></p>
         <div class="progress" id="progress" hidden>
           <p id="status" role="status">Making your recipe</p>
@@ -109,7 +109,7 @@
 
       <div class="tabs" role="tablist">
         <button type="button" role="tab" data-tab="recipe" class="on"><svg><use href="#i-sheet"/></svg>Recipe</button>
-        <button type="button" role="tab" data-tab="ask"><svg><use href="#i-ask"/></svg>Questions</button>
+        <button type="button" role="tab" data-tab="ask"><svg><use href="#i-ask"/></svg>Chat</button>
       </div>
 
       <div id="paper-wrap" class="paper-wrap">
@@ -127,26 +127,35 @@
 
       <section id="ask-wrap" hidden>
         <div class="ask-grid">
+          <section class="ask-block chat" aria-labelledby="chat-title">
+            <div class="chat-head">
+              <h2 id="chat-title">Talk to the recipe</h2>
+              <label class="choice"><input type="checkbox" id="speak-answers" checked> Speak answers</label>
+            </div>
+            <p>Tap the mic and ask, in English, Hindi or Kannada, with your hands still in the dough. Answers come only from what the cook said, and Amazon Polly reads them out.</p>
+            <ol class="chat-log" id="chat-log" aria-live="polite"></ol>
+            <div class="chat-suggest" id="chat-suggest"></div>
+            <form id="ask-form" class="chat-form">
+              <button class="mic" type="button" id="mic" aria-label="Ask by voice" title="Ask by voice"><svg><use href="#i-mic"/></svg></button>
+              <input id="ask-text" maxlength="400" placeholder="Ask a question" autocomplete="off" aria-label="Your question">
+              <button class="button" type="submit" id="ask-send">Ask</button>
+            </form>
+            <p class="listening" id="listening" role="status" hidden></p>
+            <div class="chat-options">
+              <label>I'll speak
+                <select id="chat-lang">
+                  <option value="auto">Hindi or English</option>
+                  <option value="kn-IN">Kannada · ಕನ್ನಡ</option>
+                </select>
+              </label>
+              <label class="choice"><input type="checkbox" id="hands-free"> Hands-free: listen again after each answer</label>
+            </div>
+          </section>
           <section class="ask-block cook-ask">
             <h2>Ask the cook</h2>
             <p>These amounts were missing or unclear in the recording.</p>
             <ul id="cook-questions"></ul>
             <a class="button whatsapp" id="whatsapp" target="_blank" rel="noopener" hidden>Send these questions on WhatsApp</a>
-          </section>
-          <section class="ask-block">
-            <h2>Ask about this recipe</h2>
-            <p>The answer uses the recipe. Assumed amounts are guesses for a standard batch, not measurements from the cook.</p>
-            <form id="ask-form">
-              <label class="field">Your question
-                <input id="ask-text" maxlength="400" placeholder="How much salt after boiling?">
-              </label>
-              <button class="button" type="submit">Ask</button>
-            </form>
-            <p id="answer" class="answer" hidden></p>
-            <div class="answer-actions" id="answer-actions" hidden>
-              <button class="text-btn" type="button" id="speak">Hear the answer</button>
-              <button class="text-btn" type="button" id="hear-step" hidden>Hear the cook say it</button>
-            </div>
           </section>
         </div>
       </section>
@@ -156,6 +165,6 @@
   <footer>
     <p>Built on AWS for Winter Hacks 2026, with Amazon S3, Transcribe, Bedrock and Polly.</p>
   </footer>
-  <script src="app.js?v=winter3"></script>
+  <script src="app.js?v=chat3"></script>
 </body>
 </html>
