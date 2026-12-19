@@ -7,7 +7,7 @@ POST /upload-url   {"filename": "halwa.m4a"}
 POST /jobs         {"job_id", "languages": ["en-IN", "hi-IN"]}
                    -> {"job_id"}: starts processing the uploaded file
 GET  /jobs/{id}    -> {"status": "transcribing" | "writing" | "clipping"}
-                   -> {"status": "done", "recipe": Recipe, "clips": {"1": url, "2": url}, "recording": url}
+                   -> {"status": "done", "recipe": Recipe, "clips": {"1": url, "2": url}, "recording": url, "transcript": "timed lines"}
                    -> {"status": "failed", "error": "a message the cook can act on"}
                    -> 404 if there is no such job
 POST /jobs/{id}/ask {"question"}
@@ -47,7 +47,7 @@ from backend import config, ratelimit
 from backend.agent import answer_question
 from backend.languages import catalog, check_languages
 from backend.listen import SAMPLE_RATE, QuestionAudioProblem, streaming_url, transcribe_question
-from backend.pipeline import MAX_MINUTES, RecordingProblem, clip_key, make_recipe, new_job_id, recipe_key, recording_seconds
+from backend.pipeline import MAX_MINUTES, RecordingProblem, clip_key, make_recipe, new_job_id, recipe_key, recording_seconds, spoken_key
 from backend.visual import frame_key
 from backend.segments import build_segments
 from backend.speak import synthesize, voice_language
@@ -110,12 +110,23 @@ def read_job(job_id: str) -> dict | None:
         return None
 
 
+def with_timing(current: dict) -> dict:
+    """Add elapsed seconds so the page can show how long the job has been running."""
+    payload = dict(current)
+    now = time.time()
+    if payload.get("started"):
+        payload["elapsed_s"] = round(max(0.0, now - payload["started"]), 1)
+    if payload.get("stage_started"):
+        payload["stage_elapsed_s"] = round(max(0.0, now - payload["stage_started"]), 1)
+    return payload
+
+
 def live_status(current: dict | None) -> dict | None:
     """On Vercel a job whose request has outlived the function's time limit has stopped, so report it as failed."""
     if current and os.getenv("VERCEL") and current.get("status") in RUNNING:
         if time.time() - (current.get("started") or time.time()) > STALLED_AFTER_S:
             return {"status": "failed", "error": STALLED}
-    return current
+    return with_timing(current) if current else current
 
 
 @app.middleware("http")
@@ -208,10 +219,12 @@ class NewJob(BaseModel):
         return self
 
 
-def link(key: str, method: str = "get_object", content_type: str | None = None) -> str:
+def link(key: str, method: str = "get_object", content_type: str | None = None, download_name: str | None = None) -> str:
     params = {"Bucket": config.S3_BUCKET, "Key": key}
     if content_type:
         params["ContentType"] = content_type
+    if download_name:
+        params["ResponseContentDisposition"] = f'attachment; filename="{download_name}"'
     lifetime = PUT_LIFETIME_S if method == "put_object" else LINK_LIFETIME_S
     return s3.generate_presigned_url(method, Params=params, ExpiresIn=lifetime)
 
@@ -256,7 +269,7 @@ def start(job: NewJob, background: BackgroundTasks) -> dict:
         orphaned = job.job_id not in jobs and current is not None and current.get("status") in RUNNING
         if current is None or current["status"] == "failed" or orphaned:
             started = time.time()
-            set_job(job.job_id, {"status": "transcribing", "started": started})
+            set_job(job.job_id, {"status": "transcribing", "started": started, "stage_started": started})
             background.add_task(work, job.job_id, uploads[0]["Key"], job.languages, started)
     return {"job_id": job.job_id}
 
@@ -266,7 +279,14 @@ def work(job_id: str, recording_key: str, languages: list[str], started: float |
         with tempfile.TemporaryDirectory() as folder:
             recording = Path(folder) / Path(recording_key).name
             s3.download_file(config.S3_BUCKET, recording_key, str(recording))
-            make_recipe(job_id, recording, recording_key, languages, Path(folder), lambda stage: set_job(job_id, {"status": stage, "started": started}))
+            make_recipe(
+                job_id,
+                recording,
+                recording_key,
+                languages,
+                Path(folder),
+                lambda stage: set_job(job_id, {"status": stage, "started": started, "stage_started": time.time()}),
+            )
         set_job(job_id, {"status": "done"})
     except RecordingProblem as problem:
         set_job(job_id, {"status": "failed", "error": str(problem)})
@@ -290,13 +310,31 @@ def status(job_id: str) -> dict:
             name = Path(item["Key"]).stem
             if name.startswith("step-") and name[5:].isdigit():
                 frames[int(name[5:])] = link(item["Key"])
+        spoken = {}
+        spoken_download = {}
+        for item in s3.list_objects_v2(Bucket=config.S3_BUCKET, Prefix=f"spoken/{job_id}/").get("Contents") or []:
+            name = Path(item["Key"]).stem
+            if name.startswith("step-") and name[5:].isdigit():
+                step_n = int(name[5:])
+                spoken[step_n] = link(item["Key"])
+                spoken_download[step_n] = link(item["Key"], download_name=f"step-{step_n}.mp3")
         uploads = s3.list_objects_v2(Bucket=config.S3_BUCKET, Prefix=f"uploads/{job_id}/").get("Contents") or []
         recording = link(uploads[0]["Key"]) if uploads else None
     except s3.exceptions.NoSuchKey:
         raise HTTPException(404) from None
     except (s3.exceptions.ClientError, KeyError, TypeError, json.JSONDecodeError):
         raise HTTPException(500, "Something went wrong on our side. Try again in a minute.") from None
-    return {"status": "done", "job_id": job_id, "recipe": recipe, "clips": clips, "frames": frames, "recording": recording}
+    return {
+        "status": "done",
+        "job_id": job_id,
+        "recipe": recipe,
+        "clips": clips,
+        "frames": frames,
+        "spoken": spoken,
+        "spoken_download": spoken_download,
+        "recording": recording,
+        "transcript": page_transcript(job_id),
+    }
 
 
 TRANSCRIPT_UNAVAILABLE = "(transcript unavailable, use the recipe and the cook words on each step)"
@@ -310,6 +348,18 @@ def transcript_text(job_id: str) -> str:
     except s3.exceptions.NoSuchKey:
         return TRANSCRIPT_UNAVAILABLE
     return "\n".join(str(segment) for segment in build_segments(transcript))
+
+
+def page_transcript(job_id: str) -> str:
+    """The timed lines that were fed into recipe generation, or empty if they cannot be loaded."""
+    try:
+        text = transcript_text(job_id)
+    except Exception:
+        logging.exception("Could not load the input transcript for job %s", job_id)
+        return ""
+    if not text or text == TRANSCRIPT_UNAVAILABLE:
+        return ""
+    return text
 
 
 def finished_recipe(job_id: str) -> dict:

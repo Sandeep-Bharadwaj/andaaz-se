@@ -38,6 +38,30 @@ const FORMATS = ["mp3", "m4a", "wav", "mp4", "webm"];
 let MAX_MINUTES = 8; // the live site's limit until the server's /limit says otherwise
 let requestsLeft = null; // today's AWS requests left for everyone, from /limit; null when unknown or unlimited
 const MAX_BYTES = 200 * 1024 * 1024;
+const DEMOS = {
+  1: {
+    jobId: "20261219-152203-8ad98c",
+    title: "Baby corn",
+    creator: "Kitchen ke kisse by Diksha",
+    youtube: "https://www.youtube.com/watch?v=ujwRuTAPmr4",
+    license: "Creative Commons Attribution",
+  },
+  2: {
+    jobId: "20261219-094844-a7aa3e",
+    title: "Dragon fruit halwa",
+    creator: "Bhat 'n' Bhat",
+    youtube: "https://www.youtube.com/watch?v=2scmyPUvymA",
+    license: "Creative Commons Attribution",
+  },
+  3: {
+    jobId: "",
+    title: "Gajar ka halwa",
+    creator: "Kitchen ke kisse by Diksha",
+    youtube: "https://www.youtube.com/watch?v=1yFn_cyDDr0",
+    license: "Creative Commons Attribution",
+  },
+};
+let demoWaitToken = 0;
 const STAGES = [
   { id: "uploading", label: "Uploading the recording" },
   { id: "transcribing", label: "Writing down what the cook says" },
@@ -171,11 +195,50 @@ function visualHtml(recipeId, step) {
 function clipButton(recipeId, step) {
   const entry = RECIPES[recipeId];
   if (entry?.recording) {
-    return `<button class="clip" type="button" data-recording="${esc(entry.recording)}" data-start="${step.start_s}" data-end="${step.end_s}">Play cook · step ${step.n}</button>`;
+    return `<button class="clip" type="button" data-step="${step.n}" data-recording="${esc(entry.recording)}" data-start="${step.start_s}" data-end="${step.end_s}">Play cook · step ${step.n}</button>`;
   }
   const url = entry?.clips?.[step.n];
   if (!url) return "";
-  return `<button class="clip" type="button" data-clip="${esc(url)}">Play cook · step ${step.n}</button>`;
+  return `<button class="clip" type="button" data-step="${step.n}" data-clip="${esc(url)}">Play cook · step ${step.n}</button>`;
+}
+
+function spokenHtml(recipeId, step) {
+  const entry = RECIPES[recipeId];
+  const url = entry?.spoken?.[step.n];
+  if (!url) return "";
+  const download = entry?.spoken_download?.[step.n] || url;
+  return `<button class="clip" type="button" data-step="${step.n}" data-clip="${esc(url)}">Play step · ${step.n}</button> <a class="clip" href="${esc(download)}" download="step-${step.n}.mp3">Download step ${step.n}</a>`;
+}
+
+let playingStep = null; // step whose audio is playing; null when nothing is playing
+let playingFrom = null; // "voice" or "recording"
+
+function stepAtTime(seconds) {
+  const steps = RECIPES[state.recipeId]?.recipe?.steps || [];
+  const hit = steps.find((step) => seconds >= Number(step.start_s) && seconds < Number(step.end_s));
+  return hit ? hit.n : null;
+}
+
+function applyStepHighlight() {
+  const open = state.view === "steps" ? document.querySelector("#step-list details[open]") : null;
+  const active = playingStep ?? (open ? Number(open.dataset.step) : null);
+  document.querySelectorAll("[data-step]").forEach((el) => {
+    if (el.matches("button, a")) return;
+    el.classList.toggle("playing", active != null && Number(el.dataset.step) === active);
+  });
+}
+
+function setPlayingStep(n, from) {
+  playingStep = Number.isFinite(n) ? n : null;
+  playingFrom = playingStep == null ? null : from;
+  applyStepHighlight();
+}
+
+function clearPlayingStep(from) {
+  if (from && playingFrom && playingFrom !== from) return;
+  playingStep = null;
+  playingFrom = null;
+  applyStepHighlight();
 }
 
 function showRecording(recipeId) {
@@ -188,6 +251,33 @@ function showRecording(recipeId) {
     return;
   }
   if (player.getAttribute("src") !== url) player.src = url;
+}
+
+function inputTranscriptHtml(text) {
+  return String(text || "").split(/\r?\n/).map((line) => {
+    const timed = line.match(/^\[([^\]]+)\]\s*(.*)$/);
+    if (timed) {
+      return `<p class="transcript-line"><span class="transcript-time">${esc(timed[1])}</span> ${esc(timed[2])}</p>`;
+    }
+    return `<p class="transcript-line">${esc(line)}</p>`;
+  }).join("");
+}
+
+function showInputTranscript(recipeId) {
+  const wrap = $("transcript-wrap");
+  const body = $("input-transcript");
+  if (!wrap || !body) return;
+  const entry = RECIPES[recipeId];
+  const show = Boolean(entry?.job_id) && state.tab === "recipe";
+  wrap.hidden = !show;
+  if (!show) {
+    body.innerHTML = "";
+    return;
+  }
+  const text = String(entry.transcript || "").trim();
+  body.innerHTML = text
+    ? inputTranscriptHtml(text)
+    : `<p class="transcript-line">The input transcript is not available for this recipe.</p>`;
 }
 
 function renderLibrary() {
@@ -226,10 +316,10 @@ function renderPaper(recipeId, recipe) {
       </tr>`).join("")}</table>
     <h3>${copy.method}</h3>
     <div class="method">${view.steps.map((step) => `
-      <article>
+      <article data-step="${step.n}">
         <div class="n">${step.n}</div>
         <div>
-          <p>${esc(step.text)}</p>
+          <p class="step-text">${esc(step.text)}</p>
           ${step.words ? `<p class="said">${esc(step.words)}</p>` : ""}
           ${step.cue ? `<p>${copy.ready}: ${esc(step.cue)}</p>` : ""}
           ${step.heat ? `<p>${copy.heat}: ${esc(step.heat)}</p>` : ""}
@@ -237,6 +327,7 @@ function renderPaper(recipeId, recipe) {
           ${(step.vague_notes || []).map((note) => `<p class="note">${esc(note)}</p>`).join("")}
           ${visualHtml(recipeId, step)}
           ${clipButton(recipeId, step)}
+          ${spokenHtml(recipeId, step)}
         </div>
       </article>`).join("")}</div>
     <h3>${copy.ask}</h3>
@@ -248,14 +339,15 @@ function renderPaper(recipeId, recipe) {
 function renderSteps(recipeId, recipe) {
   const view = localized(recipeId, recipe);
   $("step-list").innerHTML = view.steps.map((step) => `
-    <details>
-      <summary>${step.n}. ${esc(step.text)}</summary>
+    <details data-step="${step.n}">
+      <summary><span class="step-text">${step.n}. ${esc(step.text)}</span></summary>
       <div class="body">
         ${step.words ? `<p class="said">${esc(step.words)}</p>` : ""}
         ${step.cue ? `<p>Ready when: ${esc(step.cue)}</p>` : ""}
         ${(step.vague_notes || []).map((note) => `<p class="note">${esc(note)}</p>`).join("")}
         ${visualHtml(recipeId, step)}
         ${clipButton(recipeId, step)}
+        ${spokenHtml(recipeId, step)}
       </div>
     </details>
   `).join("");
@@ -275,15 +367,32 @@ function renderAsk(recipe) {
   renderChat();
 }
 
+function demoForJob(jobId) {
+  return Object.values(DEMOS).find((demo) => demo.jobId && demo.jobId === jobId) || null;
+}
+
+function showDemoCredit(recipeId) {
+  const credit = $("demo-credit");
+  if (!credit) return;
+  const demo = demoForJob(recipeId);
+  credit.hidden = !demo;
+  credit.innerHTML = demo
+    ? `Video by <a href="${esc(demo.youtube)}" target="_blank" rel="noopener">${esc(demo.creator)}</a>. ${esc(demo.license)}. <a href="${esc(demo.youtube)}" target="_blank" rel="noopener">Original YouTube video</a>.`
+    : "";
+}
+
 function showHome() {
   $("home-hero").hidden = false;
   $("home").hidden = false;
   $("recipe").hidden = true;
+  showDemoCredit("");
+  maybeAutoListen();
 }
 
 function showRecipe(recipeId) {
   const entry = RECIPES[recipeId];
   if (!entry) return showHome();
+  closeVoiceMode("leave");
   const recipe = entry.recipe;
   if (state.recipeId !== recipeId) {
     state.lang = recipe.language_mix?.["kn-IN"] ? "kn" : "en";
@@ -298,8 +407,11 @@ function showRecipe(recipeId) {
   $("lang").value = state.lang;
   renderPaper(recipeId, recipe);
   renderSteps(recipeId, recipe);
+  applyStepHighlight();
   renderAsk(recipe);
   showRecording(recipeId);
+  showInputTranscript(recipeId);
+  showDemoCredit(recipeId);
   $("paper-wrap").hidden = state.tab !== "recipe" || state.view !== "paper";
   $("steps-wrap").hidden = state.tab !== "recipe" || state.view !== "steps";
   $("ask-wrap").hidden = state.tab !== "ask";
@@ -312,7 +424,7 @@ async function openJob(jobId) {
   if (!RECIPES[jobId]) {
     const job = await api(`jobs/${encodeURIComponent(jobId)}`);
     if (job.status !== "done") throw new Error("That recipe is still being made.");
-    RECIPES[jobId] = { recipe: job.recipe, clips: job.clips || {}, frames: job.frames || {}, recording: job.recording || null, job_id: jobId, askPath: `jobs/${encodeURIComponent(jobId)}/ask` };
+    RECIPES[jobId] = { recipe: job.recipe, clips: job.clips || {}, frames: job.frames || {}, spoken: job.spoken || {}, spoken_download: job.spoken_download || {}, recording: job.recording || null, transcript: job.transcript || "", job_id: jobId, askPath: `jobs/${encodeURIComponent(jobId)}/ask` };
     renderLibrary();
   }
   showRecipe(jobId);
@@ -337,6 +449,7 @@ async function route() {
 }
 
 $("file").onchange = async () => {
+  if (voiceModeActive()) closeVoiceMode("upload");
   const recording = $("file").files[0];
   file = null;
   $("chosen").textContent = recording?.name || "mp3, m4a, wav, mp4 or webm";
@@ -398,7 +511,102 @@ function showProblem(message) {
   $("problem").hidden = !message;
 }
 
-function showStage(id, note = "") {
+const STAGE_WEIGHT = { uploading: 8, transcribing: 42, writing: 22, clipping: 14, looking: 14 };
+const jobProgress = {
+  stage: "uploading",
+  upload: 0,
+  shown: 0,
+  durationS: 90,
+  job: null,
+  polledAt: 0,
+  stageStartedAt: 0,
+  timer: null,
+};
+
+function expectedStageS(stage) {
+  const length = Math.max(15, jobProgress.durationS || 90);
+  if (stage === "uploading") return 8;
+  if (stage === "transcribing") return 18 + length * 0.22;
+  if (stage === "writing") return 28;
+  if (stage === "clipping") return 8 + length * 0.05;
+  if (stage === "looking") return 16 + length * 0.08;
+  return 20;
+}
+
+function stageElapsedS() {
+  if (jobProgress.stage === "uploading") return 0;
+  const reported = jobProgress.job?.stage_elapsed_s;
+  if (typeof reported === "number") return reported + Math.max(0, (Date.now() - jobProgress.polledAt) / 1000);
+  return Math.max(0, (Date.now() - jobProgress.stageStartedAt) / 1000);
+}
+
+function stageFill(stage, elapsed) {
+  if (stage === "uploading") return Math.max(0, Math.min(1, jobProgress.upload));
+  const expected = expectedStageS(stage);
+  const linear = expected > 0 ? elapsed / expected : 0;
+  if (linear < 1) return Math.min(0.9, linear * 0.9);
+  return Math.min(0.97, 0.9 + 0.07 * (1 - Math.exp(-(elapsed - expected) / expected)));
+}
+
+function remainingS() {
+  const index = STAGES.findIndex((stage) => stage.id === jobProgress.stage);
+  const elapsed = stageElapsedS();
+  const expected = expectedStageS(jobProgress.stage);
+  let left = jobProgress.stage === "uploading"
+    ? expected * (1 - jobProgress.upload)
+    : elapsed > expected ? Math.max(8, expected * 0.3) : Math.max(5, expected - elapsed);
+  for (let i = Math.max(index, 0) + 1; i < STAGES.length; i++) left += expectedStageS(STAGES[i].id);
+  return left;
+}
+
+function timeLeftText(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "Estimating time left";
+  if (seconds < 45) return "Less than a minute left";
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  return minutes === 1 ? "About 1 minute left" : `About ${minutes} minutes left`;
+}
+
+function setMeter(meterId, barId, percent) {
+  const value = Math.max(0, Math.min(100, Math.round(percent)));
+  $(barId).style.width = `${value}%`;
+  $(meterId).setAttribute("aria-valuenow", String(value));
+}
+
+function paintProgress() {
+  if (!$("job-bar") || $("progress").hidden) return;
+  const index = STAGES.findIndex((stage) => stage.id === jobProgress.stage);
+  let done = 0;
+  for (let i = 0; i < index; i++) done += STAGE_WEIGHT[STAGES[i].id] || 0;
+  const current = STAGE_WEIGHT[jobProgress.stage] || 0;
+  const stagePercent = stageFill(jobProgress.stage, stageElapsedS()) * 100;
+  const overall = Math.min(99, done + current * (stagePercent / 100));
+  jobProgress.shown = Math.max(jobProgress.shown, overall);
+  const percent = Math.round(jobProgress.shown);
+  setMeter("job-meter", "job-bar", percent);
+  setMeter("stage-meter", "stage-bar", stagePercent);
+  $("job-time").textContent = `${percent}% complete · ${timeLeftText(remainingS())}`;
+}
+
+function beginProgress(durationS) {
+  jobProgress.stage = "uploading";
+  jobProgress.upload = 0;
+  jobProgress.shown = 0;
+  jobProgress.durationS = durationS || 90;
+  jobProgress.job = null;
+  jobProgress.polledAt = Date.now();
+  jobProgress.stageStartedAt = Date.now();
+  if (jobProgress.timer) clearInterval(jobProgress.timer);
+  jobProgress.timer = setInterval(paintProgress, 400);
+  paintProgress();
+}
+
+function endProgress() {
+  if (jobProgress.timer) clearInterval(jobProgress.timer);
+  jobProgress.timer = null;
+  jobProgress.job = null;
+}
+
+function showStage(id, note = "", job = null) {
   const index = STAGES.findIndex((stage) => stage.id === id);
   $("stages").innerHTML = STAGES.map((stage, i) => {
     const current = i === index;
@@ -406,6 +614,16 @@ function showStage(id, note = "") {
     return `<li class="${current ? "current" : ""}">${esc(label)}</li>`;
   }).join("");
   $("status").textContent = STAGES[index]?.label || "Making your recipe";
+  if (job) {
+    jobProgress.job = job;
+    jobProgress.polledAt = Date.now();
+  }
+  if (jobProgress.stage !== id) {
+    jobProgress.stage = id;
+    jobProgress.stageStartedAt = Date.now();
+    if (id !== "uploading") jobProgress.upload = 1;
+  }
+  paintProgress();
 }
 
 class TryAgain extends Error {}
@@ -435,8 +653,18 @@ function upload(url, recording, contentType) {
     const request = new XMLHttpRequest();
     request.open("PUT", url);
     request.setRequestHeader("Content-Type", contentType);
-    request.upload.onprogress = ({ loaded, total }) => showStage("uploading", `, ${Math.round((loaded / total) * 100)}%`);
-    request.onload = () => (request.status < 300 ? resolve() : fail());
+    request.upload.onprogress = ({ loaded, total }) => {
+      const share = total ? loaded / total : 0;
+      jobProgress.upload = share;
+      showStage("uploading", `, ${Math.round(share * 100)}%`);
+    };
+    request.onload = () => {
+      if (request.status < 300) {
+        jobProgress.upload = 1;
+        showStage("uploading", ", 100%");
+        resolve();
+      } else fail();
+    };
     request.onerror = fail;
     request.send(recording);
   });
@@ -457,14 +685,65 @@ async function followJob(jobId) {
       const job = await api(`jobs/${encodeURIComponent(jobId)}`);
       if (job.status === "done") return job;
       if (job.status === "failed") throw new Error(job.error);
-      showStage(job.status);
+      showStage(job.status, "", job);
     } catch (error) {
       if (!(error instanceof TryAgain)) throw error;
       $("status").textContent = "Can't reach the server. Still trying…";
     }
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   }
 }
+
+function setDemoBusy(busy) {
+  $("demo").disabled = busy;
+  $("demo-options").querySelectorAll("button").forEach((button) => { button.disabled = busy; });
+}
+
+$("demo").onclick = () => {
+  showProblem("");
+  const open = $("demo-options").hidden;
+  $("demo-options").hidden = !open;
+  $("demo-note").hidden = !open;
+  if (!open) {
+    $("demo-wait").hidden = true;
+    $("demo-wait").textContent = "";
+  }
+};
+
+$("demo-options").onclick = async (event) => {
+  const button = event.target.closest("[data-demo]");
+  if (!button) return;
+  const demo = DEMOS[button.dataset.demo];
+  if (!demo) return;
+  const token = ++demoWaitToken;
+  showProblem("");
+  setDemoBusy(true);
+  $("demo-wait").hidden = false;
+  try {
+    for (let left = 5; left >= 1; left--) {
+      if (token !== demoWaitToken) return;
+      $("demo-wait").textContent = `Opening demo ${button.dataset.demo} in ${left}…`;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+    if (token !== demoWaitToken) return;
+    if (!demo.jobId) {
+      throw new Error(`Demo ${button.dataset.demo} (${demo.title}) has no finished job yet.`);
+    }
+    $("demo-wait").textContent = `Opening demo ${button.dataset.demo}…`;
+    delete RECIPES[demo.jobId];
+    history.replaceState(null, "", `#job=${demo.jobId}`);
+    await openJob(demo.jobId);
+  } catch (error) {
+    showHome();
+    showProblem(error.message);
+  } finally {
+    if (token === demoWaitToken) {
+      $("demo-wait").hidden = true;
+      $("demo-wait").textContent = "";
+      setDemoBusy(false);
+    }
+  }
+};
 
 $("new").onsubmit = async (event) => {
   event.preventDefault();
@@ -475,7 +754,11 @@ $("new").onsubmit = async (event) => {
   $("record").disabled = true;
   $("progress").hidden = false;
   $("hint").hidden = true;
+  setOrbState("processing", "Making your recipe…");
+  showEndCall(false);
   try {
+    const minutes = await minutesLong(file);
+    beginProgress(minutes ? minutes * 60 : 90);
     showStage("uploading");
     const started = await api("upload-url", { filename: file.name });
     await upload(started.upload_url, file, started.content_type);
@@ -485,15 +768,17 @@ $("new").onsubmit = async (event) => {
     history.replaceState(null, "", `#job=${encodeURIComponent(jobId)}`);
     showStage("transcribing");
     const job = await followJob(jobId);
-    RECIPES[jobId] = { recipe: job.recipe, clips: job.clips || {}, frames: job.frames || {}, recording: job.recording || null, job_id: jobId, askPath: `jobs/${encodeURIComponent(jobId)}/ask` };
+    RECIPES[jobId] = { recipe: job.recipe, clips: job.clips || {}, frames: job.frames || {}, spoken: job.spoken || {}, spoken_download: job.spoken_download || {}, recording: job.recording || null, transcript: job.transcript || "", job_id: jobId, askPath: `jobs/${encodeURIComponent(jobId)}/ask` };
     renderLibrary();
     location.hash = `#recipe/${jobId}`;
   } catch (error) {
     showProblem(error.message);
   } finally {
+    endProgress();
     $("progress").hidden = true;
     $("hint").hidden = false;
     $("record").disabled = false;
+    if ($("record")?.dataset.state === "processing") setOrbState("idle");
     refreshLimit();
   }
 };
@@ -510,7 +795,8 @@ const RECORDING_FORMATS = [
 const SHORTEST_RECORDING_S = 15; // less than this cannot hold a recipe
 const STOP_EARLY_S = 10; // stop before the length limit, so the server never measures the recording as too long
 const REQUESTS_PER_RECIPE = 2; // asking for the upload link, then starting the job
-const kitchen = { recorder: null, started: 0, timer: null, wakeLock: null, starting: false, stopReason: "", unsent: false, saveUrl: null };
+const SILENCE_STOP_S = 9; // live listening display turns itself off after this long with no speech; recording keeps going
+const kitchen = { recorder: null, started: 0, timer: null, wakeLock: null, starting: false, stopReason: "", unsent: false, saveUrl: null, generation: 0, waitingForGesture: false, holdOff: false, quietMs: 0, heardSpeech: false, raf: 0, watch: null, lastWatch: 0, lastSpeechAt: 0, silenceTimer: null, liveDisplayEnded: false, closeReason: "", stream: null };
 
 function clock(seconds) {
   const whole = Math.floor(seconds);
@@ -519,6 +805,152 @@ function clock(seconds) {
 
 function isRecording() {
   return kitchen.recorder?.state === "recording";
+}
+
+function voiceModeActive() {
+  return kitchen.starting || isRecording();
+}
+
+function onLanding() {
+  return !$("home-hero").hidden && !$("recorder").hidden;
+}
+
+function setOrbState(state, message = "") {
+  const orb = $("record");
+  if (!orb) return;
+  orb.dataset.state = state;
+  orb.setAttribute("aria-label",
+    state === "listening" ? "Listening" :
+    state === "processing" ? "Making your recipe" :
+    state === "waiting" ? "Record while they cook" :
+    "Record while they cook");
+  const status = $("orb-status");
+  if (!status) return;
+  status.textContent = message;
+  status.hidden = !message;
+}
+
+function showEndCall(visible) {
+  if ($("end-call")) $("end-call").hidden = !visible;
+}
+
+function stopOrbWatch() {
+  if (kitchen.raf) cancelAnimationFrame(kitchen.raf);
+  kitchen.raf = 0;
+  if (kitchen.silenceTimer) clearInterval(kitchen.silenceTimer);
+  kitchen.silenceTimer = null;
+  try { kitchen.watch?.source?.disconnect(); } catch {}
+  kitchen.watch?.ctx?.close?.().catch(() => {});
+  kitchen.watch = null;
+  $("record")?.style.setProperty("--orb-level", "0");
+}
+
+function watchOrb(stream) {
+  stopOrbWatch();
+  kitchen.quietMs = 0;
+  kitchen.heardSpeech = false;
+  kitchen.liveDisplayEnded = false;
+  kitchen.lastWatch = performance.now();
+  kitchen.lastSpeechAt = Date.now();
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (Ctx) {
+    const ctx = new Ctx();
+    const source = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    const data = new Uint8Array(analyser.fftSize);
+    kitchen.watch = { ctx, source, analyser };
+    ctx.resume().catch(() => {});
+    const tick = () => {
+      if (!isRecording()) return;
+      if (ctx.state !== "running") ctx.resume().catch(() => {});
+      else {
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const sample = (data[i] - 128) / 128;
+          sum += sample * sample;
+        }
+        const level = Math.sqrt(sum / data.length);
+        $("record").style.setProperty("--orb-level", Math.min(1, level * 4).toFixed(3));
+        if (level > 0.02) {
+          kitchen.lastSpeechAt = Date.now(); // speech resets the 9-second silence timer
+          kitchen.heardSpeech = true;
+          if (kitchen.liveDisplayEnded && isRecording()) resumeLiveListeningDisplay();
+        }
+      }
+      kitchen.raf = requestAnimationFrame(tick);
+    };
+    kitchen.raf = requestAnimationFrame(tick);
+  }
+  startSilenceTimer();
+}
+
+function startSilenceTimer() {
+  if (kitchen.silenceTimer) clearInterval(kitchen.silenceTimer);
+  kitchen.silenceTimer = setInterval(() => {
+    if (!isRecording() || kitchen.liveDisplayEnded) return;
+    if (Date.now() - kitchen.lastSpeechAt >= SILENCE_STOP_S * 1000) endListeningForSilence();
+  }, 200);
+}
+
+function resumeLiveListeningDisplay() {
+  kitchen.liveDisplayEnded = false;
+  kitchen.lastSpeechAt = Date.now();
+  setOrbState("listening", "Listening. Recording continues through silence.");
+  startSilenceTimer();
+}
+
+function endListeningForSilence() {
+  if (!isRecording() || kitchen.liveDisplayEnded) return;
+  kitchen.liveDisplayEnded = true;
+  if (kitchen.silenceTimer) clearInterval(kitchen.silenceTimer);
+  kitchen.silenceTimer = null;
+  // Silence ends only the live listening display. The MediaRecorder keeps capturing audio.
+  setOrbState("idle", "Live listening ended after 9 seconds of silence. Recording is still going.");
+}
+
+function closeVoiceMode(reason = "hangup") {
+  kitchen.generation += 1;
+  kitchen.starting = false;
+  kitchen.waitingForGesture = false;
+  kitchen.holdOff = true;
+  kitchen.closeReason = reason;
+  stopOrbWatch();
+  showEndCall(false);
+  if (isRecording()) {
+    const seconds = (Date.now() - kitchen.started) / 1000;
+    stopRecording(reason !== "hangup" && seconds >= SHORTEST_RECORDING_S ? "leave" : "discard");
+    return;
+  }
+  kitchen.stream?.getTracks().forEach((track) => track.stop());
+  kitchen.stream = null;
+  if ($("record")?.dataset.state !== "processing") {
+    showRecorder(false);
+    setOrbState("idle", reason === "silence" ? "Listening stopped after 9 seconds of silence." : reason === "hangup" ? "Listening stopped." : "");
+  }
+}
+
+function waitForOrbGesture() {
+  if (kitchen.waitingForGesture) return;
+  kitchen.waitingForGesture = true;
+  setOrbState("waiting", "Tap anywhere to start listening.");
+  const begin = (event) => {
+    if (event.target.closest?.("#file-field, #demo, #end-call, a[href], nav")) return;
+    kitchen.waitingForGesture = false;
+    document.removeEventListener("pointerdown", begin, true);
+    document.removeEventListener("keydown", begin, true);
+    startRecording();
+  };
+  document.addEventListener("pointerdown", begin, true);
+  document.addEventListener("keydown", begin, true);
+}
+
+function maybeAutoListen() {
+  if (!onLanding() || file || kitchen.unsent || kitchen.holdOff || kitchen.waitingForGesture) return;
+  if (voiceModeActive() || ($("progress") && !$("progress").hidden)) return;
+  startRecording({ auto: true });
 }
 
 async function keepScreenOn() {
@@ -530,32 +962,62 @@ async function keepScreenOn() {
 }
 
 function showRecorder(recording) {
-  $("record").hidden = recording;
+  $("record").hidden = false;
   $("recording-now").hidden = !recording;
-  $("file-field").classList.toggle("off", recording);
-  $("file").disabled = recording;
   $("start").hidden = recording;
+  showEndCall(recording);
+  if (recording) setOrbState("listening", "Listening. Recording continues through silence.");
+  else if ($("record").dataset.state !== "processing") setOrbState("idle");
 }
 
-async function startRecording() {
+async function startRecording(options) {
+  const auto = options?.auto === true;
   if (kitchen.starting || isRecording()) return; // a second tap while the microphone opens
+  if ($("record")?.dataset.state === "processing") return;
   showProblem("");
+  kitchen.holdOff = false;
   kitchen.starting = true;
+  kitchen.waitingForGesture = false;
+  const generation = ++kitchen.generation;
   $("record").disabled = true;
+  showEndCall(true);
+  if (auto) setOrbState("waiting", "Allow the microphone to start listening.");
+  // Ask during the click, before the /limit wait, so the browser still treats this as a user gesture.
+  const streamPromise = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } });
   try {
     await refreshLimit();
+    if (generation !== kitchen.generation) {
+      const stream = await streamPromise.catch(() => null);
+      stream?.getTracks().forEach((track) => track.stop());
+      return;
+    }
     if (requestsLeft !== null && requestsLeft < REQUESTS_PER_RECIPE) {
+      const stream = await streamPromise.catch(() => null);
+      stream?.getTracks().forEach((track) => track.stop());
+      showEndCall(false);
       return showProblem("There aren't enough AWS requests left today to make a recipe from a recording. Try again tomorrow, or record with the phone's own voice recorder and add the file then.");
     }
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } });
+      stream = await streamPromise;
     } catch {
+      if (generation !== kitchen.generation) return;
+      showEndCall(false);
+      if (auto && !navigator.userActivation?.hasBeenActive) {
+        waitForOrbGesture();
+        return;
+      }
+      setOrbState("idle");
       return showProblem("The browser didn't let this page use the microphone. Allow the microphone for this site, or choose a recording instead.");
     }
+    if (generation !== kitchen.generation) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    kitchen.stream = stream;
     beginRecording(stream);
   } finally {
-    kitchen.starting = false;
+    if (generation === kitchen.generation) kitchen.starting = false;
     $("record").disabled = false;
   }
 }
@@ -577,6 +1039,7 @@ function beginRecording(stream) {
     if (seconds >= MAX_MINUTES * 60 - STOP_EARLY_S) stopRecording("limit");
   }, 500);
   showRecorder(true);
+  watchOrb(stream);
   keepScreenOn();
 }
 
@@ -597,10 +1060,20 @@ function finishRecording(recorder, stream, chunks) {
   clearInterval(kitchen.timer);
   const seconds = (Date.now() - kitchen.started) / 1000;
   stream.getTracks().forEach((track) => track.stop());
+  kitchen.stream = null;
+  stopOrbWatch();
   kitchen.wakeLock?.release().catch(() => {});
   kitchen.wakeLock = null;
   showRecorder(false);
-  if (kitchen.stopReason === "discard") return;
+  if (kitchen.stopReason === "discard") {
+    kitchen.holdOff = true;
+    const silence = kitchen.closeReason === "silence";
+    kitchen.closeReason = "";
+    setOrbState("idle", silence ? "Listening stopped after 9 seconds of silence." : "Listening stopped.");
+    return;
+  }
+  if (kitchen.stopReason === "silence") setOrbState("idle", "Listening stopped after 9 seconds of silence.");
+  if (kitchen.stopReason === "leave") setOrbState("idle", "Listening stopped.");
   if (seconds < SHORTEST_RECORDING_S) return showProblem("That recording is too short. Record the cook for longer.");
   const type = (recorder.mimeType || chunks[0]?.type || "audio/webm").split(";")[0];
   const extension = RECORDING_FORMATS.find(([format]) => format.split(";")[0] === type)?.[1] || "webm";
@@ -612,22 +1085,28 @@ function finishRecording(recorder, stream, chunks) {
   offerSave(file); // the family keeps their own copy, even if the recipe can't be made today
   $("chosen").textContent = `Kitchen recording, ${clock(seconds)}`;
   if (kitchen.stopReason === "limit") $("chosen").textContent += `, stopped at the ${MAX_MINUTES}-minute limit`;
-  if (!kitchen.stopReason) {
-    return showProblem(`The recording stopped by itself after ${clock(seconds)}. The microphone may have been switched off or disconnected. Press Make the recipe to use what was recorded.`);
+  if (!kitchen.stopReason || kitchen.stopReason === "silence" || kitchen.stopReason === "leave") {
+    if (!kitchen.stopReason) {
+      return showProblem(`The recording stopped by itself after ${clock(seconds)}. The microphone may have been switched off or disconnected. Press Make the recipe to use what was recorded.`);
+    }
+    return;
   }
   $("new").requestSubmit();
 }
 
 $("recorder").hidden = !(window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
-$("record").onclick = startRecording;
+$("record").onclick = () => startRecording();
+if ($("end-call")) $("end-call").onclick = () => closeVoiceMode("hangup");
 $("record-stop").onclick = () => stopRecording("stop");
 $("record-cancel").onclick = () => stopRecording("discard");
+$("demo")?.addEventListener("click", () => { if (voiceModeActive()) closeVoiceMode("leave"); });
 document.addEventListener("visibilitychange", () => {
   if (isRecording() && document.visibilityState === "visible") keepScreenOn(); // the screen lock is dropped when the page is hidden
 });
 window.addEventListener("beforeunload", (event) => {
   if (isRecording() || kitchen.unsent) event.preventDefault(); // leaving would lose a recording that isn't saved anywhere yet
 });
+maybeAutoListen();
 
 // ---------- Talk to the recipe ----------
 // One chat per recipe. A turn is typed or spoken; the answer comes back with Amazon Polly's voice and plays at once.
@@ -1123,7 +1602,7 @@ async function refreshLimit() {
 
 let stopAt = null;
 
-function playOriginal(url, start = 0, end = null) {
+function playOriginal(url, start = 0, end = null, stepN = null) {
   const player = $("recording-player");
   voice.pause();
   stopSpokenAnswer();
@@ -1131,6 +1610,7 @@ function playOriginal(url, start = 0, end = null) {
   const begin = () => {
     player.currentTime = start || 0;
     stopAt = end;
+    setPlayingStep(stepN ?? stepAtTime(start || 0), "recording");
     player.play();
   };
   if (player.readyState >= 1) begin();
@@ -1153,34 +1633,64 @@ $("recording-player").ontimeupdate = () => {
   if (stopAt != null && player.currentTime >= stopAt) {
     player.pause();
     stopAt = null;
+    clearPlayingStep("recording");
+    return;
   }
+  if (!player.paused && playingFrom === "recording" && stopAt == null) {
+    setPlayingStep(stepAtTime(player.currentTime), "recording");
+  }
+};
+
+$("recording-player").onpause = () => {
+  if ($("recording-player").paused) clearPlayingStep("recording");
+};
+$("recording-player").onended = () => clearPlayingStep("recording");
+
+voice.onended = () => clearPlayingStep("voice");
+voice.onpause = () => {
+  if (voice.paused) clearPlayingStep("voice");
 };
 
 function hearStep(n) {
   const entry = RECIPES[state.recipeId];
   const step = entry?.recipe?.steps?.find((item) => item.n === n);
   if (entry?.recording && step) {
-    playOriginal(entry.recording, step.start_s, step.end_s);
+    playOriginal(entry.recording, step.start_s, step.end_s, n);
     return;
   }
   const url = entry?.clips?.[n];
   if (!url) return;
   stopSpokenAnswer();
+  $("recording-player").pause();
+  setPlayingStep(n, "voice");
   voice.src = url;
-  voice.play();
+  voice.play().catch(() => clearPlayingStep("voice"));
 }
 
 document.body.onclick = (event) => {
   const clip = event.target.closest("[data-clip], [data-recording]");
   if (!clip) return;
   if (clip.dataset.recording) {
-    playOriginal(clip.dataset.recording, Number(clip.dataset.start), Number(clip.dataset.end));
+    playOriginal(clip.dataset.recording, Number(clip.dataset.start), Number(clip.dataset.end), Number(clip.dataset.step));
     return;
   }
   stopSpokenAnswer();
+  $("recording-player").pause();
+  setPlayingStep(Number(clip.dataset.step), "voice");
   voice.src = clip.dataset.clip;
-  voice.play();
-};
+  voice.play().catch(() => clearPlayingStep("voice"));
+}
+
+$("step-list").addEventListener("toggle", (event) => {
+  const item = event.target.closest("details");
+  if (!item || playingStep != null) return;
+  if (item.open) {
+    document.querySelectorAll("#step-list details[open]").forEach((other) => {
+      if (other !== item) other.open = false;
+    });
+  }
+  applyStepHighlight();
+}, true);
 
 window.onhashchange = route;
 

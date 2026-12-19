@@ -1,4 +1,6 @@
-"""Turn a recording into a recipe with voice clips: S3 -> Transcribe -> recipe agent -> ffmpeg -> S3.
+"""Turn a recording into a recipe with voice clips: S3 -> speech-to-text -> recipe agent -> ffmpeg -> S3.
+
+Local runs use faster-whisper. The live Vercel site uses Amazon Transcribe, because Whisper cannot fit in the function bundle.
 
     python -m backend.pipeline recording.m4a
     python -m backend.pipeline recording.m4a --languages kn-IN
@@ -22,13 +24,20 @@ from botocore.exceptions import BotoCoreError, ClientError
 from backend import config
 from backend.agent import Recipe, write_recipe
 from backend.clips import clip_window, cut_clip, recording_length
+from backend.speak import synthesize, voice_language
 from backend.visual import add_visual_cues
+from backend.local_stt import (
+    TranscriptionFailed,
+    raw_transcript_text,
+    transcript_text_key,
+    transcribe_recording,
+)
 from backend.segments import build_segments
 from backend.transcribe import (
     MEDIA_FORMATS,
+    TranscribeFailed,
     language_mix,
     start_job,
-    TranscribeFailed,
     transcript_key,
     upload_recording,
     wait_for_job,
@@ -56,6 +65,34 @@ def clip_key(job_id: str, step: int) -> str:
     return f"clips/{job_id}/step-{step}.mp3"
 
 
+def spoken_key(job_id: str, step: int) -> str:
+    return f"spoken/{job_id}/step-{step}.mp3"
+
+
+def add_spoken_steps(recipe: Recipe, folder: Path, job_id: str, upload: bool = True, speak=None) -> None:
+    """Speak each step instruction with Polly and keep the mp3 next to the cook's clip."""
+    speak = speak or synthesize
+    s3 = boto3.client("s3", region_name=config.AWS_REGION) if upload and config.S3_BUCKET else None
+    for step in recipe.steps:
+        text = (step.instruction or "").strip()
+        if not text:
+            continue
+        try:
+            language = voice_language(text) or "en-IN"
+            audio = speak(text, language)
+            path = folder / f"spoken-{step.n}.mp3"
+            path.write_bytes(audio)
+            if s3:
+                s3.upload_file(
+                    str(path),
+                    config.S3_BUCKET,
+                    spoken_key(job_id, step.n),
+                    ExtraArgs={"ContentType": "audio/mpeg"},
+                )
+        except Exception:
+            logging.exception("Spoken step %s failed for %s", step.n, job_id)
+
+
 def recording_seconds(recording: Path) -> float:
     try:
         length_s = recording_length(recording)
@@ -74,7 +111,6 @@ def make_recipe(
     The recipe is saved last, so once it is in S3 the whole job is done.
     """
     s3 = boto3.client("s3", region_name=config.AWS_REGION)
-    transcribe = boto3.client("transcribe", region_name=config.AWS_REGION)
     length_s = recording_seconds(recording)
 
     report("transcribing")
@@ -82,20 +118,47 @@ def make_recipe(
     try:
         s3.download_file(config.S3_BUCKET, transcript_key(job_id), str(transcript_path))
     except ClientError:
-        try:
-            start_job(transcribe, config.S3_BUCKET, job_id, recording_key, languages)
-        except ClientError as error:
-            if error.response.get("Error", {}).get("Code") != "ConflictException":
-                raise
-        try:
-            wait_for_job(transcribe, job_id)
-        except TranscribeFailed as failure:
-            logging.warning("Transcribe job %s failed: %s", job_id, failure)
-            raise RecordingProblem(
-                "Amazon Transcribe couldn't read that recording. Try another file, or save it again as an mp3 or m4a."
-            ) from failure
-        s3.download_file(config.S3_BUCKET, transcript_key(job_id), str(transcript_path))
+        if os.getenv("VERCEL"):
+            transcribe_with_amazon(s3, job_id, recording_key, languages, transcript_path)
+        else:
+            transcribe_locally(s3, job_id, recording, languages, transcript_path)
     return finish_recipe(job_id, recording, languages, folder, report, length_s)
+
+
+def transcribe_locally(s3, job_id: str, recording: Path, languages: list[str], transcript_path: Path) -> None:
+    """Write the recording down with faster-whisper on this machine and keep the JSON in S3."""
+    try:
+        transcript = transcribe_recording(recording, languages, job_name=job_id)
+    except TranscriptionFailed as failure:
+        logging.warning("Local transcription for %s failed: %s", job_id, failure)
+        raise RecordingProblem(
+            "We couldn't read the speech in that recording. Try another file, or save it again as an mp3 or m4a."
+        ) from failure
+    transcript_path.write_text(json.dumps(transcript, ensure_ascii=False, indent=2), encoding="utf-8")
+    s3.upload_file(
+        str(transcript_path),
+        config.S3_BUCKET,
+        transcript_key(job_id),
+        ExtraArgs={"ContentType": "application/json"},
+    )
+
+
+def transcribe_with_amazon(s3, job_id: str, recording_key: str, languages: list[str], transcript_path: Path) -> None:
+    """Write the recording down with Amazon Transcribe. The live site has no Whisper bundle."""
+    transcribe = boto3.client("transcribe", region_name=config.AWS_REGION)
+    try:
+        start_job(transcribe, config.S3_BUCKET, job_id, recording_key, languages)
+    except ClientError as error:
+        if error.response.get("Error", {}).get("Code") != "ConflictException":
+            raise
+    try:
+        wait_for_job(transcribe, job_id)
+    except TranscribeFailed as failure:
+        logging.warning("Transcribe job %s failed: %s", job_id, failure)
+        raise RecordingProblem(
+            "Amazon Transcribe couldn't read that recording. Try another file, or save it again as an mp3 or m4a."
+        ) from failure
+    s3.download_file(config.S3_BUCKET, transcript_key(job_id), str(transcript_path))
 
 
 def finish_recipe(
@@ -108,7 +171,7 @@ def finish_recipe(
     transcript_path: Path | None = None,
     upload: bool = True,
 ) -> Recipe:
-    """Write the recipe and clips from a saved transcript. Does not call Transcribe."""
+    """Write the recipe and clips from a saved transcript. Does not transcribe the recording again."""
     if length_s is None:
         length_s = recording_seconds(recording)
 
@@ -118,12 +181,22 @@ def finish_recipe(
     if not segments:
         raise RecordingProblem("We couldn't hear anyone speaking in that recording. Try another one.")
 
+    # The recipe agent is fed these timed lines. The page shows the same text.
+    save_input_transcript(folder, transcript, segments)
+
     report("writing")
     mix = language_mix(transcript) or {languages[0]: 1.0}
     recipe = Recipe(**write_recipe(segments).model_dump(), language_mix=mix)
 
     report("clipping")
     s3 = boto3.client("s3", region_name=config.AWS_REGION) if upload else None
+    if s3:
+        s3.upload_file(
+            str(folder / "transcript.txt"),
+            config.S3_BUCKET,
+            transcript_text_key(job_id),
+            ExtraArgs={"ContentType": "text/plain; charset=utf-8"},
+        )
     for step in recipe.steps:
         clip = folder / f"step-{step.n}.mp3"
         cut_clip(recording, *clip_window(step.start_s, step.end_s, length_s), clip)
@@ -136,6 +209,11 @@ def finish_recipe(
     except Exception:
         logging.exception("Visual cues failed for %s; saving the recipe without them", job_id)
 
+    try:
+        add_spoken_steps(recipe, folder, job_id, upload=upload)
+    except Exception:
+        logging.exception("Spoken steps failed for %s; saving the recipe without them", job_id)
+
     (folder / "recipe.json").write_text(recipe.model_dump_json(indent=2), encoding="utf-8")
     if s3:
         s3.upload_file(
@@ -145,6 +223,22 @@ def finish_recipe(
             ExtraArgs={"ContentType": "application/json"},
         )
     return recipe
+
+
+def input_transcript_text(segments) -> str:
+    """The timed lines that write_recipe receives."""
+    return "\n".join(str(segment) for segment in segments)
+
+
+def save_input_transcript(folder: Path, transcript: dict, segments) -> None:
+    """Keep the timed input text, and the raw words, next to transcript.json."""
+    timed_path = folder / "transcript.txt"
+    if not timed_path.exists():
+        timed_path.write_text(input_transcript_text(segments), encoding="utf-8")
+    raw_path = folder / "transcript-raw.txt"
+    raw = raw_transcript_text(transcript)
+    if raw and not raw_path.exists():
+        raw_path.write_text(raw, encoding="utf-8")
 
 
 def keep_transcript(source: Path, folder: Path) -> None:
@@ -158,7 +252,7 @@ def keep_transcript(source: Path, folder: Path) -> None:
 def reuse_transcript(
     recording: Path, transcript_path: Path, languages: list[str], folder: Path, report: Callable[[str], None]
 ) -> Recipe:
-    """Rebuild the recipe and clips from a saved transcript. Does not call Transcribe or upload a job."""
+    """Rebuild the recipe and clips from a saved transcript. Does not transcribe or upload a job."""
     length_s = recording_seconds(recording)
     keep_transcript(transcript_path, folder)
     return finish_recipe(
@@ -191,7 +285,7 @@ def main() -> None:
         default=config.TRANSCRIBE_LANGUAGES,
         help="comma-separated language codes (default: %(default)s)",
     )
-    parser.add_argument("--from-transcript", type=Path, help="saved Transcribe JSON; skip Transcribe and reuse this file")
+    parser.add_argument("--from-transcript", type=Path, help="saved transcript JSON; skip speech-to-text and reuse this file")
     parser.add_argument("--recording", dest="recording_option", type=Path, help="recording to cut clips from")
     parser.add_argument("--output", type=Path, help="folder for the recipe and clips (default: a new folder under output/)")
     args = parser.parse_args()

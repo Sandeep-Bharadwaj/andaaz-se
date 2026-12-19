@@ -33,6 +33,8 @@ The page loads both from Google Fonts.
 | [Strands Agents](https://github.com/strands-agents/harness-sdk) | Recipe agent | Apache-2.0 |
 | [Pydantic](https://github.com/pydantic/pydantic) | Recipe schema | MIT |
 | [python-dotenv](https://github.com/theskumar/python-dotenv) | Loading settings from `.env` | BSD-3-Clause |
+| [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | Local speech-to-text for the recipe pipeline | MIT |
+| [CTranslate2](https://github.com/OpenNMT/CTranslate2) | Running the Whisper model on this machine | MIT |
 | [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) | Providing the ffmpeg binary used to cut clips | BSD-2-Clause |
 | [FFmpeg](https://ffmpeg.org/) | Cutting a voice clip for each step and reading recording length | GPL-3.0-or-later for the Windows build bundled here (`ffmpeg -L` reports GPL version 3 or later) |
 | [pytest](https://github.com/pytest-dev/pytest) | Tests | MIT |

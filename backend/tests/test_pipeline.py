@@ -1,6 +1,7 @@
 import json
 import sys
 import wave
+from pathlib import Path
 
 import pytest
 
@@ -90,10 +91,10 @@ def test_reuse_writes_recipe_and_clips_without_transcribe(tmp_path, monkeypatch)
     folder.mkdir()
 
     monkeypatch.setattr("backend.pipeline.write_recipe", fake_write_recipe)
-    monkeypatch.setattr("backend.pipeline.start_job", refuse_aws)
-    monkeypatch.setattr("backend.pipeline.wait_for_job", refuse_aws)
+    monkeypatch.setattr("backend.pipeline.transcribe_recording", refuse_aws)
     monkeypatch.setattr("backend.pipeline.upload_recording", refuse_aws)
     monkeypatch.setattr("backend.pipeline.boto3.client", refuse_aws)
+    monkeypatch.setattr("backend.pipeline.synthesize", lambda text, language: b"ID3spoken")
 
     recipe = reuse_transcript(recording, source, ["hi-IN"], folder, lambda stage: None)
 
@@ -102,7 +103,10 @@ def test_reuse_writes_recipe_and_clips_without_transcribe(tmp_path, monkeypatch)
     assert source.read_text(encoding="utf-8") == raw
     assert (folder / "recipe.json").is_file()
     assert (folder / "step-1.mp3").stat().st_size > 0
+    assert (folder / "spoken-1.mp3").read_bytes() == b"ID3spoken"
     assert (folder / "transcript.json").read_text(encoding="utf-8") == raw
+    assert (folder / "transcript.txt").read_text(encoding="utf-8") == "[0.5–2.6] Ghee daalo."
+    assert (folder / "transcript-raw.txt").read_text(encoding="utf-8") == "Ghee daalo."
 
 
 def test_cli_from_transcript_skips_transcribe_and_keeps_the_source(tmp_path, monkeypatch):
@@ -128,10 +132,10 @@ def test_cli_from_transcript_skips_transcribe_and_keeps_the_source(tmp_path, mon
         ],
     )
     monkeypatch.setattr("backend.pipeline.write_recipe", fake_write_recipe)
-    monkeypatch.setattr("backend.pipeline.start_job", refuse_aws)
-    monkeypatch.setattr("backend.pipeline.wait_for_job", refuse_aws)
+    monkeypatch.setattr("backend.pipeline.transcribe_recording", refuse_aws)
     monkeypatch.setattr("backend.pipeline.upload_recording", refuse_aws)
     monkeypatch.setattr("backend.pipeline.boto3.client", refuse_aws)
+    monkeypatch.setattr("backend.pipeline.synthesize", lambda text, language: b"ID3spoken")
     monkeypatch.setattr("backend.pipeline.config.S3_BUCKET", None)
 
     main()
@@ -157,25 +161,55 @@ def test_reuse_rejects_a_silent_transcript(tmp_path, monkeypatch):
     assert source.read_text(encoding="utf-8") == json.dumps({"results": {"items": []}})
 
 
-def test_a_recording_transcribe_cannot_read_gets_a_message_for_the_cook(tmp_path, monkeypatch):
+def test_a_recording_local_stt_cannot_read_gets_a_message_for_the_cook(tmp_path, monkeypatch):
     from botocore.exceptions import ClientError
 
     from backend import pipeline
-    from backend.transcribe import TranscribeFailed
+    from backend.local_stt import TranscriptionFailed
 
     class NoTranscriptYet:
         def download_file(self, *args):
             raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
 
-    def transcribe_fails(client, job_id):
-        raise TranscribeFailed("The media format provided does not match the detected media format.")
+    def transcribe_fails(*args, **kwargs):
+        raise TranscriptionFailed("invalid data found when processing input")
 
     monkeypatch.setattr(pipeline, "recording_seconds", lambda recording: 60.0)
     monkeypatch.setattr(pipeline.boto3, "client", lambda *args, **kwargs: NoTranscriptYet())
-    monkeypatch.setattr(pipeline, "start_job", lambda *args: None)
-    monkeypatch.setattr(pipeline, "wait_for_job", transcribe_fails)
-    with pytest.raises(pipeline.RecordingProblem, match="couldn't read that recording"):
+    monkeypatch.setattr(pipeline, "transcribe_recording", transcribe_fails)
+    with pytest.raises(pipeline.RecordingProblem, match="couldn't read the speech"):
         pipeline.make_recipe("20261219-084600-abcdef", tmp_path / "a.mp3", "uploads/x/source.mp3", ["hi-IN"], tmp_path, lambda stage: None)
+
+
+def test_make_recipe_transcribes_locally_and_uploads_the_transcript(tmp_path, monkeypatch):
+    from botocore.exceptions import ClientError
+
+    from backend import pipeline
+    from backend.transcribe import transcript_key
+
+    uploaded = {}
+
+    class FakeS3:
+        def download_file(self, *args):
+            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+
+        def upload_file(self, path, bucket, key, ExtraArgs=None):
+            uploaded[key] = Path(path).read_text(encoding="utf-8")
+
+    monkeypatch.setattr(pipeline, "recording_seconds", lambda recording: 60.0)
+    monkeypatch.setattr(pipeline.boto3, "client", lambda *args, **kwargs: FakeS3())
+    monkeypatch.setattr(pipeline.config, "S3_BUCKET", "bucket")
+    monkeypatch.setattr(pipeline, "transcribe_recording", lambda *args, **kwargs: TRANSCRIPT)
+    monkeypatch.setattr(pipeline, "finish_recipe", lambda *args, **kwargs: RECIPE)
+
+    recipe = pipeline.make_recipe(
+        "20261219-084600-abcdef", tmp_path / "a.mp3", "uploads/x/source.mp3", ["hi-IN"], tmp_path, lambda stage: None
+    )
+
+    assert recipe.title == "Ghee"
+    saved = json.loads((tmp_path / "transcript.json").read_text(encoding="utf-8"))
+    assert saved == TRANSCRIPT
+    assert json.loads(uploaded[transcript_key("20261219-084600-abcdef")]) == TRANSCRIPT
 
 
 def test_a_recording_stopped_at_the_limit_is_not_refused_for_a_fraction_over_it(tmp_path, monkeypatch):

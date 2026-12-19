@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Noto+Sans+Bengali:wght@400..700&family=Noto+Sans+Devanagari:wght@400..700&family=Noto+Sans+Gujarati:wght@400..700&family=Noto+Sans+Gurmukhi:wght@400..700&family=Noto+Sans+Kannada:wght@400..700&family=Noto+Sans+Malayalam:wght@400..700&family=Noto+Sans+Oriya:wght@400..700&family=Noto+Sans+Tamil:wght@400..700&family=Noto+Sans+Telugu:wght@400..700&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap">
-  <link rel="stylesheet" href="styles.css?v=look1">
+  <link rel="stylesheet" href="styles.css?v=hl1">
 </head>
 <body>
   <svg class="sprite" aria-hidden="true">
@@ -44,9 +44,29 @@
           <span class="button">Choose a recording</span>
           <span id="chosen">mp3, m4a, wav, mp4 or webm</span>
         </label>
+        <div class="demo-block" id="demo-block">
+          <button class="text-btn" type="button" id="demo">Demo</button>
+          <div class="demo-options" id="demo-options" hidden>
+            <button class="text-btn" type="button" data-demo="1">1</button>
+            <button class="text-btn" type="button" data-demo="2">2</button>
+            <button class="text-btn" type="button" data-demo="3">3</button>
+          </div>
+          <p class="hint" id="demo-note" hidden>1 opens baby corn job 20261219-152203-8ad98c. 2 opens dragon fruit halwa job 20261219-094844-a7aa3e. 3 is gajar ka halwa; no finished job is ready yet.</p>
+          <p class="hint" id="demo-wait" role="status" hidden></p>
+        </div>
         <div class="recorder" id="recorder" hidden>
           <span class="or">or</span>
-          <button class="text-btn" type="button" id="record"><svg><use href="#i-mic"/></svg>Record while they cook</button>
+          <div class="orb-row">
+            <button class="orb" type="button" id="record" data-state="idle" aria-label="Record while they cook">
+              <span class="orb-ring" aria-hidden="true"></span>
+              <span class="orb-core" aria-hidden="true"></span>
+            </button>
+            <button class="end-call" type="button" id="end-call" hidden aria-label="End listening" title="End listening">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
+            </button>
+          </div>
+          <p class="hint" id="record-label">Record while they cook</p>
+          <p class="orb-status" id="orb-status" role="status" hidden></p>
           <div class="recording-now" id="recording-now" hidden>
             <p role="status"><span class="rec-dot" aria-hidden="true"></span><strong id="record-time">0:00</strong> Recording. Keep this page open and the phone near the stove.</p>
             <button class="button" type="button" id="record-stop">Stop and make the recipe</button>
@@ -70,6 +90,13 @@
         <p class="problem" id="problem" role="alert" hidden></p>
         <div class="progress" id="progress" hidden>
           <p id="status" role="status">Making your recipe</p>
+          <div class="meter" id="job-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="job-time">
+            <span id="job-bar"></span>
+          </div>
+          <p class="hint" id="job-time" aria-live="polite">Estimating time left</p>
+          <div class="meter thin" id="stage-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Current step">
+            <span id="stage-bar"></span>
+          </div>
           <ol id="stages"></ol>
         </div>
       </form>
@@ -106,6 +133,7 @@
           <button class="button" type="button" id="pdf"><svg><use href="#i-pdf"/></svg>Download PDF</button>
         </div>
       </div>
+      <p class="demo-credit" id="demo-credit" hidden></p>
 
       <div class="tabs" role="tablist">
         <button type="button" role="tab" data-tab="recipe" class="on"><svg><use href="#i-sheet"/></svg>Recipe</button>
@@ -124,6 +152,12 @@
         <p class="hint">Open a step to read it and hear that part of the original recording. Play all plays the whole recording.</p>
         <div id="step-list" class="step-list"></div>
       </div>
+
+      <section id="transcript-wrap" class="transcript-wrap" hidden>
+        <h2>Input transcript</h2>
+        <p class="hint">The words written down from the recording, as they were given to recipe generation.</p>
+        <div id="input-transcript" class="input-transcript"></div>
+      </section>
 
       <section id="ask-wrap" hidden>
         <div class="ask-grid">
@@ -165,6 +199,6 @@
   <footer>
     <p>Built on AWS for Winter Hacks 2026, with Amazon S3, Transcribe, Bedrock and Polly.</p>
   </footer>
-  <script src="app.js?v=look1"></script>
+  <script src="app.js?v=silence1"></script>
 </body>
 </html>

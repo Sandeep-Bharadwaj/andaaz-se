@@ -1,5 +1,6 @@
 boto3[crt]==1.45.2      # crt is needed for credentials from `aws login`
 fastapi==0.168.2
+faster-whisper==1.2.1   # local speech-to-text; Vercel installs pyproject.toml without this
 imageio-ffmpeg==0.8.2
 pydantic==2.14.4
 python-dotenv==1.2.4
