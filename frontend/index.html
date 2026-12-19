@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400..800&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=qa1">
 </head>
 <body>
   <header>
@@ -90,6 +90,20 @@
       </div>
       <p id="hint" hidden>Tap a step to hear the cook say it.</p>
       <ol id="steps"></ol>
+      <section class="ask-ai" id="ask-ai">
+        <h3>Ask about this recipe</h3>
+        <p>Ask in your own words. The answer uses only what the cook said.</p>
+        <form id="question">
+          <label class="unseen" for="ask-text">Your question</label>
+          <input id="ask-text" name="question" maxlength="400" placeholder="How much salt after boiling?" required>
+          <button class="button" type="submit">Ask</button>
+        </form>
+        <p id="answer" hidden></p>
+        <div class="answer-actions" id="answer-actions" hidden>
+          <button class="button quiet" type="button" id="speak">Hear the answer</button>
+          <button class="button quiet" type="button" id="hear-step" hidden>Hear the cook say it</button>
+        </div>
+      </section>
     </section>
   </main>
 
@@ -97,6 +111,6 @@
     <p>Built on AWS for Winter Hacks 2026. <a href="https://github.com/Sandeep-Bharadwaj/andaaz-se">Code and credits on GitHub</a></p>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=qa1"></script>
 </body>
 </html>

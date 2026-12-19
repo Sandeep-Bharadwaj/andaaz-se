@@ -139,6 +139,13 @@ aside { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y:
 #steps[data-view=cook] .has-words .instruction { display: none; }
 #steps:not([data-view=cook]) .playing .said { margin-top: 6px; }
 
+.ask-ai { grid-column: 1 / -1; margin-top: 12px; padding: 22px; border-radius: 10px; background: #fdf6f3; }
+.ask-ai p { margin-top: 8px; color: var(--ink-soft); }
+#question { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+#ask-text { flex: 1 1 240px; min-height: 48px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 8px; font: inherit; }
+#answer { margin-top: 14px; color: var(--ink); font-size: 19px; }
+.answer-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
 footer { padding: 24px var(--gutter) 40px; border-top: 1px solid var(--line); text-align: center; color: var(--ink-soft); }
 
 @media (max-width: 900px) {

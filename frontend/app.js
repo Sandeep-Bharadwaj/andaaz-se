@@ -3,6 +3,7 @@
 
 const FORMATS = ["mp3", "m4a", "wav", "mp4"];
 const MAX_MINUTES = 15;
+const MAX_BYTES = 200 * 1024 * 1024;
 const STAGES = [
   { id: "uploading", label: "Uploading the recording", service: "Amazon S3" },
   { id: "transcribing", label: "Writing down what the cook says", service: "Amazon Transcribe" },
@@ -166,8 +167,16 @@ function stepRow(step, clipUrl, spokenLang) {
   return row;
 }
 
-function showRecipe({ recipe, clips = {} }, source = "") {
+let currentJob = null; // null means the sample recipe
+let currentClips = {};
+let answerStep = null;
+
+function showRecipe({ recipe, clips = {}, job_id = null }, source = "") {
   voice.pause();
+  speechSynthesis.cancel();
+  currentJob = job_id;
+  currentClips = clips;
+  answerStep = null;
   const mainLanguage = Object.entries(recipe.language_mix).sort((a, b) => b[1] - a[1])[0]?.[0].split("-")[0];
   const spokenLang = mainLanguage ? `${mainLanguage}-Latn` : "";
 
@@ -181,11 +190,13 @@ function showRecipe({ recipe, clips = {} }, source = "") {
   $("steps").replaceChildren(...recipe.steps.map((step) => stepRow(step, clips[step.n], spokenLang)));
   $("hint").hidden = !Object.keys(clips).length;
   $("view").hidden = !recipe.steps.some((step) => step.original_words);
+  $("answer").hidden = true;
+  $("answer-actions").hidden = true;
   $("recipe").hidden = false;
 }
 
 async function showSample() {
-  const sample = await (await fetch("sample/recipe.json")).json();
+  const sample = await (await fetch("sample/recipe.json", { cache: "no-store" })).json();
   showRecipe(sample, sample.source);
 }
 
@@ -239,17 +250,23 @@ async function api(path, body) {
   const response = await fetch(path, options).catch(() => {
     throw new TryAgain("Can't reach the server. Check your connection and try again.");
   });
+  const payload = await response.json().catch(() => ({}));
   if (response.status === 404 && !body) throw new Error("We couldn't find that recipe. The link may be wrong.");
-  if (!response.ok) throw new TryAgain("Something went wrong on our side. Try again in a minute.");
-  return response.json();
+  if (!response.ok) {
+    const detail = typeof payload.detail === "string" ? payload.detail : "";
+    if (response.status < 500 && detail) throw new Error(detail);
+    throw new TryAgain("Something went wrong on our side. Try again in a minute.");
+  }
+  return payload;
 }
 
 // fetch() can't report upload progress, so this uses XMLHttpRequest.
-function upload(url, file) {
+function upload(url, file, contentType) {
   return new Promise((resolve, reject) => {
     const fail = () => reject(new Error("The upload didn't finish. Check your connection and try again."));
     const request = new XMLHttpRequest();
     request.open("PUT", url);
+    request.setRequestHeader("Content-Type", contentType);
     request.upload.onprogress = ({ loaded, total }) => showStage("uploading", `, ${Math.round((loaded / total) * 100)}%`);
     request.onload = () => (request.status < 300 ? resolve() : fail());
     request.onerror = fail;
@@ -336,6 +353,7 @@ async function choose(recording) {
 
   const format = recording.name.split(".").pop().toLowerCase();
   if (!FORMATS.includes(format)) return showProblem(`That's a .${format} file. Use an mp3, m4a, wav or mp4.`);
+  if (recording.size > MAX_BYTES) return showProblem("That recording is too large. Use a file under 200 MB.");
   const minutes = await minutesLong(recording);
   if (recording !== picked) return;
   if (minutes > MAX_MINUTES)
@@ -362,8 +380,8 @@ $("upload").onsubmit = (event) => {
   const languages = new FormData(event.target).get("languages").split(",");
   run(async () => {
     showStage("uploading");
-    const { job_id, upload_url } = await api("upload-url", { filename: file.name });
-    await upload(upload_url, file);
+    const { job_id, upload_url, content_type } = await api("upload-url", { filename: file.name });
+    await upload(upload_url, file, content_type);
     await api("jobs", { job_id, languages });
     return job_id;
   });
@@ -372,6 +390,39 @@ $("upload").onsubmit = (event) => {
 $("again").onclick = () => {
   history.replaceState(null, "", location.pathname);
   location.reload();
+};
+
+function speakAnswer(text) {
+  speechSynthesis.cancel();
+  const spoken = new SpeechSynthesisUtterance(text);
+  spoken.lang = "en-IN";
+  speechSynthesis.speak(spoken);
+}
+
+$("question").onsubmit = async (event) => {
+  event.preventDefault();
+  const question = $("ask-text").value.trim();
+  if (!question) return;
+  $("answer").hidden = false;
+  $("answer").textContent = "Looking through the recipe…";
+  $("answer-actions").hidden = true;
+  try {
+    const path = currentJob ? `jobs/${encodeURIComponent(currentJob)}/ask` : "sample/ask";
+    const result = await api(path, { question });
+    answerStep = result.step;
+    $("answer").textContent = result.answer;
+    $("answer-actions").hidden = false;
+    $("hear-step").hidden = !(answerStep && currentClips[answerStep]);
+    speakAnswer(result.answer);
+  } catch (error) {
+    $("answer").textContent = error.message;
+  }
+};
+
+$("speak").onclick = () => speakAnswer($("answer").textContent);
+$("hear-step").onclick = () => {
+  const row = $("steps").children[answerStep - 1];
+  if (row && currentClips[answerStep]) toggleVoice(row, currentClips[answerStep]);
 };
 
 // ---------- Start ----------

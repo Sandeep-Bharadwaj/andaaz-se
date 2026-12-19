@@ -1,7 +1,8 @@
-"""Run the pipeline on one recording. For now it stops at timed segments.
+"""Turn a recording into a recipe with voice clips: S3 -> Transcribe -> recipe agent -> ffmpeg -> S3.
 
     python -m backend.pipeline recording.m4a
     python -m backend.pipeline recording.m4a --languages kn-IN
+    python -m backend.pipeline --from-transcript output/<job>/transcript.json --recording samples/.../clip.m4a
 """
 
 import argparse
@@ -9,6 +10,7 @@ import json
 import secrets
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import boto3
@@ -16,6 +18,8 @@ from boto3.exceptions import Boto3Error
 from botocore.exceptions import BotoCoreError, ClientError
 
 from backend import config
+from backend.agent import Recipe, write_recipe
+from backend.clips import clip_window, cut_clip, recording_length
 from backend.segments import build_segments
 from backend.transcribe import (
     MEDIA_FORMATS,
@@ -26,58 +30,197 @@ from backend.transcribe import (
     wait_for_job,
 )
 
+MAX_MINUTES = 15
 
-def transcribe_recording(recording: Path, languages: list[str]) -> dict:
-    """Upload and transcribe a recording, and keep the raw transcript in output/{job_id}/."""
+
+class RecordingProblem(Exception):
+    """Something about the recording that the cook can fix. The page shows the message as it is."""
+
+
+def new_job_id() -> str:
+    return f"{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}"
+
+
+def recipe_key(job_id: str) -> str:
+    return f"recipes/{job_id}.json"
+
+
+def clip_key(job_id: str, step: int) -> str:
+    return f"clips/{job_id}/step-{step}.mp3"
+
+
+def recording_seconds(recording: Path) -> float:
+    try:
+        length_s = recording_length(recording)
+    except RuntimeError as error:
+        raise RecordingProblem("We couldn't find any sound in that file. Try another recording.") from error
+    if length_s > MAX_MINUTES * 60:
+        raise RecordingProblem(f"That recording is over {MAX_MINUTES} minutes long. Trim it and try again.")
+    return length_s
+
+
+def make_recipe(
+    job_id: str, recording: Path, recording_key: str, languages: list[str], folder: Path, report: Callable[[str], None]
+) -> Recipe:
+    """Process a recording that is already in S3, and keep a copy of every result in `folder`.
+
+    The recipe is saved last, so once it is in S3 the whole job is done.
+    """
     s3 = boto3.client("s3", region_name=config.AWS_REGION)
     transcribe = boto3.client("transcribe", region_name=config.AWS_REGION)
-    job_id = f"{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}"
+    length_s = recording_seconds(recording)
 
-    recording_key = upload_recording(s3, config.S3_BUCKET, job_id, recording)
-    print(f"Uploaded to s3://{config.S3_BUCKET}/{recording_key}")
+    report("transcribing")
+    transcript_path = folder / "transcript.json"
+    try:
+        s3.download_file(config.S3_BUCKET, transcript_key(job_id), str(transcript_path))
+    except ClientError:
+        try:
+            start_job(transcribe, config.S3_BUCKET, job_id, recording_key, languages)
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") != "ConflictException":
+                raise
+        wait_for_job(transcribe, job_id)
+        s3.download_file(config.S3_BUCKET, transcript_key(job_id), str(transcript_path))
+    return finish_recipe(job_id, recording, languages, folder, report, length_s)
 
-    start_job(transcribe, config.S3_BUCKET, job_id, recording_key, languages)
-    print(f"Transcribing {' + '.join(languages)} (job {job_id})...")
-    wait_for_job(transcribe, job_id)
 
-    path = Path("output") / job_id / "transcript.json"
-    path.parent.mkdir(parents=True)
-    s3.download_file(config.S3_BUCKET, transcript_key(job_id), str(path))
-    print(f"Saved raw transcript to {path}")
-    return json.loads(path.read_text(encoding="utf-8"))
+def finish_recipe(
+    job_id: str,
+    recording: Path,
+    languages: list[str],
+    folder: Path,
+    report: Callable[[str], None],
+    length_s: float | None = None,
+    transcript_path: Path | None = None,
+    upload: bool = True,
+) -> Recipe:
+    """Write the recipe and clips from a saved transcript. Does not call Transcribe."""
+    if length_s is None:
+        length_s = recording_seconds(recording)
+
+    source = transcript_path or (folder / "transcript.json")
+    transcript = json.loads(source.read_text(encoding="utf-8"))
+    segments = build_segments(transcript)
+    if not segments:
+        raise RecordingProblem("We couldn't hear anyone speaking in that recording. Try another one.")
+
+    report("writing")
+    mix = language_mix(transcript) or {languages[0]: 1.0}
+    recipe = Recipe(**write_recipe(segments).model_dump(), language_mix=mix)
+
+    report("clipping")
+    s3 = boto3.client("s3", region_name=config.AWS_REGION) if upload else None
+    for step in recipe.steps:
+        clip = folder / f"step-{step.n}.mp3"
+        cut_clip(recording, *clip_window(step.start_s, step.end_s, length_s), clip)
+        if s3:
+            s3.upload_file(str(clip), config.S3_BUCKET, clip_key(job_id, step.n), ExtraArgs={"ContentType": "audio/mpeg"})
+
+    (folder / "recipe.json").write_text(recipe.model_dump_json(indent=2), encoding="utf-8")
+    if s3:
+        s3.upload_file(
+            str(folder / "recipe.json"),
+            config.S3_BUCKET,
+            recipe_key(job_id),
+            ExtraArgs={"ContentType": "application/json"},
+        )
+    return recipe
+
+
+def keep_transcript(source: Path, folder: Path) -> None:
+    """Copy the raw transcript into `folder` unless one is already there. Never overwrite."""
+    dest = folder / "transcript.json"
+    if dest.exists() or dest.resolve() == source.resolve():
+        return
+    dest.write_bytes(source.read_bytes())
+
+
+def reuse_transcript(
+    recording: Path, transcript_path: Path, languages: list[str], folder: Path, report: Callable[[str], None]
+) -> Recipe:
+    """Rebuild the recipe and clips from a saved transcript. Does not call Transcribe or upload a job."""
+    length_s = recording_seconds(recording)
+    keep_transcript(transcript_path, folder)
+    return finish_recipe(
+        folder.name,
+        recording,
+        languages,
+        folder,
+        report,
+        length_s,
+        transcript_path=transcript_path,
+        upload=False,
+    )
+
+
+def print_recipe(recipe: Recipe, folder: Path, extra: str = "") -> None:
+    print(f"\n{recipe.title}")
+    for step in recipe.steps:
+        print(f"{step.n:2}. [{step.start_s:.1f}–{step.end_s:.1f}] {step.instruction}\n      “{step.original_words}”")
+    print(f"\nTranscript, recipe and clips: {folder}{extra}")
 
 
 def main() -> None:
     # Windows can't print Hindi to a pipe or file in its default encoding.
     sys.stdout.reconfigure(encoding="utf-8")
 
-    parser = argparse.ArgumentParser(description="Turn a cooking recording into timed segments.")
-    parser.add_argument("recording", type=Path, help="mp3, m4a, wav or mp4 file")
+    parser = argparse.ArgumentParser(description="Turn a cooking recording into a recipe with voice clips.")
+    parser.add_argument("recording", nargs="?", type=Path, help="mp3, m4a, wav or mp4 file")
     parser.add_argument(
         "--languages",
         default=config.TRANSCRIBE_LANGUAGES,
         help="comma-separated language codes (default: %(default)s)",
     )
+    parser.add_argument("--from-transcript", type=Path, help="saved Transcribe JSON; skip Transcribe and reuse this file")
+    parser.add_argument("--recording", dest="recording_option", type=Path, help="recording to cut clips from")
+    parser.add_argument("--output", type=Path, help="folder for the recipe and clips (default: a new folder under output/)")
     args = parser.parse_args()
 
-    if not args.recording.is_file():
-        parser.error(f"file not found: {args.recording}")
-    if args.recording.suffix.lower().lstrip(".") not in MEDIA_FORMATS:
+    recording = args.recording_option or args.recording
+    if args.recording_option and args.recording and args.recording_option.resolve() != args.recording.resolve():
+        parser.error("pass the recording once, either as a file or with --recording")
+    if recording is None:
+        parser.error("a recording is required")
+    if not recording.is_file():
+        parser.error(f"file not found: {recording}")
+    if recording.suffix.lower().lstrip(".") not in MEDIA_FORMATS:
         parser.error(f"unsupported format, use one of: {', '.join(sorted(MEDIA_FORMATS))}")
+
+    started = time.monotonic()
+
+    def report(stage: str) -> None:
+        print(f"{time.monotonic() - started:4.0f} s  {stage}", flush=True)
+
+    if args.from_transcript:
+        if not args.from_transcript.is_file():
+            parser.error(f"file not found: {args.from_transcript}")
+        folder = args.output or (Path("output") / new_job_id())
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            recipe = reuse_transcript(recording, args.from_transcript, args.languages.split(","), folder, report)
+        except (Boto3Error, BotoCoreError, ClientError, RecordingProblem, RuntimeError) as error:
+            sys.exit(f"Stopped: {error}")
+        report("done")
+        print_recipe(recipe, folder)
+        return
+
     if not config.S3_BUCKET:
         parser.error("S3_BUCKET is not set, see .env.example")
 
-    try:
-        transcript = transcribe_recording(args.recording, args.languages.split(","))
-    except (Boto3Error, BotoCoreError, ClientError, RuntimeError) as error:
-        sys.exit(f"Stopped: {error}")
+    job_id = new_job_id()
+    folder = Path("output") / job_id
+    folder.mkdir(parents=True)
 
-    mix = ", ".join(f"{code} {share:.0%}" for code, share in language_mix(transcript).items())
-    if mix:
-        print(f"Languages heard: {mix}")
-    print()
-    for segment in build_segments(transcript):
-        print(segment)
+    try:
+        report("uploading")
+        s3 = boto3.client("s3", region_name=config.AWS_REGION)
+        recording_key = upload_recording(s3, config.S3_BUCKET, job_id, recording)
+        recipe = make_recipe(job_id, recording, recording_key, args.languages.split(","), folder, report)
+    except (Boto3Error, BotoCoreError, ClientError, RecordingProblem, RuntimeError) as error:
+        sys.exit(f"Stopped: {error}")
+    report("done")
+    print_recipe(recipe, folder, f" and s3://{config.S3_BUCKET} (job {job_id})")
 
 
 if __name__ == "__main__":

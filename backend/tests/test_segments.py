@@ -44,3 +44,20 @@ def test_comma_does_not_split():
 
 def test_silent_recording_has_no_segments():
     assert lines() == []
+
+
+def test_a_short_leftover_rejoins_the_line_before_it():
+    talk = [word(f"w{i}", i * 0.5, i * 0.5 + 0.4) for i in range(14)]
+    leftover = [word("aur", 7.0, 7.3), word("daalo", 7.4, 7.8), mark(".")]
+    assert lines(*talk, *leftover) == [
+        "[0.0–7.8] " + " ".join(f"w{i}" for i in range(14)) + " aur daalo.",
+    ]
+
+
+def test_a_long_unbroken_stretch_splits_so_each_line_fits_a_voice_clip():
+    # A cook who talks for 10 s without a full stop or a pause: one word every half second.
+    talk = [word(f"w{i}", i * 0.5, i * 0.5 + 0.4) for i in range(20)]
+    assert lines(*talk) == [
+        "[0.0–6.9] " + " ".join(f"w{i}" for i in range(14)),
+        "[7.0–9.9] " + " ".join(f"w{i}" for i in range(14, 20)),
+    ]

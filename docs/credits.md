@@ -2,14 +2,16 @@
 
 ## Recordings
 
-The full recordings are not in this repository. Nine voice clips of a few seconds each, cut from the halwa video, are in `frontend/sample/`.
+The full recordings are not in this repository. Local copies, when present, live under `samples/` and are gitignored. Thirty-one voice clips, one per step of the baby corn sample recipe, are in `frontend/sample/`. Those clip files match the clips saved in `output/20261219-094557-ee59d8`.
 
 | Clip | By | Licence | Changes |
 |---|---|---|---|
-| [Restaurant Style Crispy Baby Corn Manchurian Recipe](https://www.youtube.com/watch?v=ujwRuTAPmr4) ([Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:Restaurant_Style_Crispy_Baby_Corn_Manchurian_Recipe_-_Indo_Chinese_Starter_-_Crispy_Chilli_Baby_Corn.webm)) | [Kitchen ke kisse by Diksha](https://www.youtube.com/@KitchenkekissebyDiksha) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Audio extracted |
-| [Delicious Dragon Fruit Halwa Making](https://www.youtube.com/watch?v=2scmyPUvymA) ([Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:Delicious_Dragon_Fruit_Halwa_Making_-_Halwa_recipe.webm)) | [Bhat 'n' Bhat](https://www.youtube.com/@BhatnBhat) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Audio extracted, short clips cut from it |
+| [Restaurant Style Crispy Baby Corn Manchurian Recipe](https://www.youtube.com/watch?v=ujwRuTAPmr4) ([Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:Restaurant_Style_Crispy_Baby_Corn_Manchurian_Recipe_-_Indo_Chinese_Starter_-_Crispy_Chilli_Baby_Corn.webm)) | [Kitchen ke kisse by Diksha](https://www.youtube.com/@KitchenkekissebyDiksha) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Audio extracted. Local files: `samples/baby-corn-manchurian/source.webm` and `samples/baby-corn-manchurian/clip.m4a`. Short step clips from a pipeline run are in `frontend/sample/`. |
+| [Delicious Dragon Fruit Halwa Making](https://www.youtube.com/watch?v=2scmyPUvymA) ([Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:Delicious_Dragon_Fruit_Halwa_Making_-_Halwa_recipe.webm)) | [Bhat 'n' Bhat](https://www.youtube.com/@BhatnBhat) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Audio extracted. Local files: `samples/dragon-fruit-halwa/source.webm`, `samples/dragon-fruit-halwa/clip.m4a` and `samples/dragon-fruit-halwa/subtitles.en.srt`. |
 
-The sample recipe in `frontend/sample/recipe.json` is a stand-in until our own pipeline makes one. Claude Code wrote it from the halwa video's [English subtitles](https://commons.wikimedia.org/wiki/TimedText:Delicious_Dragon_Fruit_Halwa_Making_-_Halwa_recipe.webm.en.srt) on Wikimedia Commons.
+The sample recipe in `frontend/sample/recipe.json` is pipeline output from the baby corn recording. Its recipe body matches `output/20261219-094557-ee59d8/recipe.json`. The dragon fruit halwa recording remains a Kannada test clip. A pipeline recipe from that recording is saved locally in `output/20261219-085112-52dffe`.
+
+Live pipeline output from these recordings is saved locally under `output/` and is gitignored. That output includes transcripts, recipes and step clips cut from the same CC BY 3.0 audio.
 
 ## Fonts
 
@@ -24,7 +26,16 @@ The page loads both from Google Fonts.
 
 | Library | Used for | Licence |
 |---|---|---|
-| [boto3](https://github.com/boto/boto3) and [awscrt](https://github.com/awslabs/aws-crt-python) | Talking to AWS | Apache-2.0 |
+| [boto3](https://github.com/boto/boto3), [botocore](https://github.com/boto/botocore) and [awscrt](https://github.com/awslabs/aws-crt-python) | Talking to AWS | Apache-2.0 |
+| [FastAPI](https://github.com/fastapi/fastapi) | Web API and serving the recipe page | MIT |
+| [Starlette](https://github.com/Kludex/starlette) | Static files and HTTP, via FastAPI | BSD-3-Clause |
+| [Uvicorn](https://github.com/Kludex/uvicorn) | Running the web app | BSD-3-Clause |
+| [Strands Agents](https://github.com/strands-agents/harness-sdk) | Recipe agent | Apache-2.0 |
 | [Pydantic](https://github.com/pydantic/pydantic) | Recipe schema | MIT |
 | [python-dotenv](https://github.com/theskumar/python-dotenv) | Loading settings from `.env` | BSD-3-Clause |
+| [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) | Providing the ffmpeg binary used to cut clips | BSD-2-Clause |
+| [FFmpeg](https://ffmpeg.org/) | Cutting a voice clip for each step and reading recording length | GPL-3.0-or-later for the Windows build bundled here (`ffmpeg -L` reports GPL version 3 or later) |
 | [pytest](https://github.com/pytest-dev/pytest) | Tests | MIT |
+| [HTTPX](https://github.com/encode/httpx) | FastAPI TestClient in tests | BSD-3-Clause |
+
+TODO: confirm the FFmpeg licence on macOS and Linux. imageio-ffmpeg downloads a platform-specific binary, and only the Windows build in this workspace was checked.

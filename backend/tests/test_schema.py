@@ -36,3 +36,9 @@ def test_ingredient_must_say_whether_its_amount_is_vague():
     ingredient = {k: v for k, v in RECIPE["ingredients"][0].items() if k != "vague"}
     with pytest.raises(ValidationError):
         Recipe.model_validate({**RECIPE, "ingredients": [ingredient]})
+
+
+def test_vague_amount_cannot_become_a_single_exact_estimate():
+    ingredient = {**RECIPE["ingredients"][0], "estimate": "2 tbsp"}
+    with pytest.raises(ValidationError):
+        Recipe.model_validate({**RECIPE, "ingredients": [ingredient]})

@@ -1,6 +1,11 @@
 boto3[crt]==1.45.2      # crt is needed for credentials from `aws login`
+fastapi==0.168.2
+imageio-ffmpeg==0.8.2
 pydantic==2.14.4
 python-dotenv==1.2.4
+strands-agents==1.70.0
+uvicorn==0.58.0
 
 # Tests
+httpx==0.29.0           # FastAPI TestClient
 pytest==9.2.0

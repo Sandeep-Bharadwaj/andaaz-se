@@ -33,6 +33,10 @@ def test_start_job_uses_mixed_mode_only_for_several_languages(languages, languag
         stub.assert_no_pending_responses()
 
 
+def test_language_mix_is_empty_when_transcribe_gives_no_language_times():
+    assert language_mix({"results": {}}) == {}
+
+
 def test_language_mix_is_a_share_of_speech_time():
     transcript = {
         "results": {

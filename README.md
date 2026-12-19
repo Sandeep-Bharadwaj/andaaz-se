@@ -1,25 +1,43 @@
 # Andaaz Se
 
-Record a home cook talking while they cook, in Hindi, English or a mix of both, and get back a step-by-step recipe that a first-timer can follow.
+Record a home cook talking while they cook, in Hindi, English, a mix of both, or Kannada, and get back a step-by-step recipe that a first-timer can follow.
 
 - Each step keeps a short clip of the cook's own voice, so you can tap it and hear them say it.
 - Vague amounts like "thoda sa" or "jab tak rang badal jaaye" are kept, flagged and explained. They are never silently turned into fake precision.
+- You can ask a question about the finished recipe and hear the answer read aloud. The answer uses only what the cook said.
 
 Built solo for [WeMakeDevs Winter Hacks](https://www.wemakedevs.org/aws/winter), 17 to 20 December 2026.
 
 ## Status
 
-- [ ] **Milestone 1:** recording → S3 → Transcribe → timed segments, from the command line
-- [ ] **Milestone 2:** segments → recipe JSON, plus a voice clip for each step
+- [x] **Milestone 1:** recording → S3 → Transcribe → timed segments, from the command line
+- [x] **Milestone 2:** segments → recipe JSON, plus a voice clip for each step
 - [ ] **Milestone 3:** upload, progress and recipe in the browser
+
+The command-line pipeline has saved live jobs under `output/`. Those folders, and the demo recordings in `samples/`, are gitignored, so a fresh clone will not contain them.
+
+Saved jobs on this machine:
+
+| Folder | What is in it |
+|---|---|
+| `output/20261219-084705-daa267` | Baby corn recording. `transcript.json` is marked `COMPLETED`. `recipe.json` is titled "Crispy Chilli Baby Corn (Indo-Chinese starter)" and has 23 steps. There is one `step-N.mp3` clip for each step. Several of those steps last longer than 8 seconds. The current recipe schema requires each step to last at most 8 seconds, and ffmpeg keeps each clip between 2 and 8 seconds, so some of these clips cover only the start of the step. |
+| `output/20261219-085112-52dffe` | Dragon fruit halwa recording, Kannada. `recipe.json` is titled "Dragon Fruit Halwa" and has 8 steps, with a clip for each step. Each step lasts between 2 and 8 seconds. |
+| `output/20261219-085112-bcae25` | Baby corn again. `transcript.json` is the same file as in `20261219-084705-daa267`, including that earlier job name. `recipe.json` has 26 steps, each between 2 and 8 seconds, with a clip for each step. |
+| `output/20261219-094557-ee59d8` | Baby corn again, from the same saved transcript. `recipe.json` has 31 steps, each between 2 and 8 seconds, with a clip for each step. Kashmiri chilli powder is listed with no amount, because the cook did not give one. |
+
+The page sample in `frontend/sample/` is a copy of the recipe and clips from `output/20261219-094557-ee59d8`. The recipe body matches that job, and each `step-N.mp3` file is byte-for-byte the same as the clip in that folder.
+
+The web app is in this repository and starts with `uvicorn backend.app:app`. These saved folders come from the command-line pipeline, which writes under `output/`. The web app keeps finished recipes in S3. A live browser job is not saved under `output/`.
 
 ## How it works
 
 ```
 recording → Amazon S3 → Amazon Transcribe → timed segments
                                                   ↓
-            recipe page ← voice clips ← Strands Agents recipe agent
+            recipe page ← voice clips ← Strands Agents recipe agent (Amazon Bedrock)
 ```
+
+The default language setting is a mix of Indian English and Hindi. Kannada is a separate choice, because Amazon Transcribe cannot detect Kannada in a mixed-language recording.
 
 ## Setup
 
@@ -35,23 +53,36 @@ aws s3 mb s3://YOUR-BUCKET-NAME --region us-east-1
 cp .env.example .env          # then set S3_BUCKET in .env
 ```
 
-The AWS user you sign in with needs to read and write that bucket and run Transcribe jobs.
+If you use a named AWS profile, set `AWS_PROFILE` in `.env`. `.env.example` shows `AWS_PROFILE=andaaz-se-business` as an example. Use the profile name from your own AWS config.
+
+The AWS identity you sign in with needs to list, read and write that bucket, run Transcribe jobs, and call the Bedrock model named in `MODEL_ID`. If `MODEL_ID` is empty, the app uses `global.anthropic.claude-opus-5-5`. The page uploads the recording straight to S3 and later plays clips from S3, so the bucket needs CORS that allows `PUT` and `GET` from the page origin, for example `http://localhost:8000`.
+
+`imageio-ffmpeg` brings its own ffmpeg binary, so you do not need a separate ffmpeg install.
 
 ## Run it
 
+Start the web app from the repository root, then open http://localhost:8000.
+
+```bash
+uvicorn backend.app:app
+```
+
+On the page, choose **Hindi, English or both**, or **Kannada**. Then choose an mp3, m4a, wav or mp4 recording of up to 15 minutes and under 200 MB, and press **Make the recipe**. Until a job finishes, the page shows the baby corn recipe and voice clips in `frontend/sample/`. After a recipe is on the page, use **Ask about this recipe**. The answer appears as text and is read aloud.
+
+You can also run the same pipeline from the command line:
+
 ```bash
 python -m backend.pipeline recording.m4a
+python -m backend.pipeline recording.m4a --languages kn-IN
+python -m backend.pipeline --from-transcript output/<job>/transcript.json --recording samples/.../clip.m4a
 ```
 
-This uploads the recording, transcribes it, saves the raw transcript under `output/` and prints timed segments.
+This uploads the recording, transcribes it, writes a recipe, cuts a voice clip for each step, and saves the transcript, recipe and clips under `output/`. `--from-transcript` rebuilds the recipe and clips from a saved transcript and does not call Transcribe. The raw transcript is left as it is. Pass `--output` to write into an existing folder; otherwise a new folder is created under `output/`.
 
-The default is a mix of Indian English and Hindi. For a recording in one other language, name it: `--languages kn-IN` for Kannada.
+The local demo recordings, if you have them, are:
 
-To see the web page with its sample recipe, run this and open http://localhost:8000. Uploading from the page doesn't work yet: it needs the web API from Milestone 3.
-
-```bash
-python -m http.server 8000 --directory frontend
-```
+- `samples/baby-corn-manchurian/clip.m4a` (about 6 minutes 46 seconds)
+- `samples/dragon-fruit-halwa/clip.m4a` (about 6 minutes 5 seconds). Use `--languages kn-IN` for this one.
 
 Run the tests with `pytest`. They don't need AWS.
 
@@ -60,8 +91,9 @@ Run the tests with `pytest`. They don't need AWS.
 | Service | What it does here |
 |---|---|
 | Amazon S3 | Stores recordings, transcripts, voice clips and recipes |
-| Amazon Transcribe | Turns mixed Hindi and English speech into text with a time for every word |
-| Strands Agents | AWS open-source agent framework that will write the recipe (Milestone 2) |
+| Amazon Transcribe | Turns Hindi, English, mixed Hindi-English, or Kannada speech into text with a time for every word |
+| Amazon Bedrock | Runs the model that the recipe agent calls |
+| Strands Agents | AWS open-source agent framework that writes the recipe |
 
 ## Credits
 
@@ -70,6 +102,7 @@ Recordings, fonts and libraries, with links and licences, are in [docs/credits.m
 ## AI tools used
 
 - Claude Code (Claude Opus 5.5)
+- Grok 4.7 / Grok Build
 
 ## Licence
 

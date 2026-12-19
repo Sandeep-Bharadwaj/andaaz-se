@@ -24,6 +24,8 @@ def start_job(client, bucket: str, job_id: str, recording_key: str, languages: l
     One language starts a single-language job. Kannada (kn-IN) needs that,
     because Transcribe can't detect it in a mixed-language recording.
     """
+    if "kn-IN" in languages and languages != ["kn-IN"]:
+        raise ValueError("Kannada has to be the only language")
     if len(languages) == 1:
         language_settings = {"LanguageCode": languages[0]}
     else:
@@ -39,13 +41,19 @@ def start_job(client, bucket: str, job_id: str, recording_key: str, languages: l
     )
 
 
+MAX_WAIT_S = 20 * 60
+
+
 def wait_for_job(client, job_id: str) -> None:
+    deadline = time.monotonic() + MAX_WAIT_S
     while True:
         job = client.get_transcription_job(TranscriptionJobName=job_id)["TranscriptionJob"]
         if job["TranscriptionJobStatus"] == "COMPLETED":
             return
         if job["TranscriptionJobStatus"] == "FAILED":
             raise RuntimeError(f"Transcribe job {job_id} failed: {job['FailureReason']}")
+        if time.monotonic() > deadline:
+            raise RuntimeError("Transcribe took too long. Try a shorter recording.")
         time.sleep(5)
 
 
@@ -56,4 +64,6 @@ def language_mix(transcript: dict) -> dict[str, float]:
         for entry in transcript["results"].get("language_codes", [])
     }
     total = sum(seconds.values())
+    if not total:
+        return {}
     return {code: round(spoken / total, 2) for code, spoken in seconds.items()}
