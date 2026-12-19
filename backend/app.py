@@ -252,7 +252,9 @@ def start(job: NewJob, background: BackgroundTasks) -> dict:
         pass
     with jobs_lock:
         current = live_status(read_job(job.job_id))
-        if current is None or current["status"] == "failed":
+        # A restart clears the in-memory job. A status left at writing or looking is then orphaned and can start again.
+        orphaned = job.job_id not in jobs and current is not None and current.get("status") in RUNNING
+        if current is None or current["status"] == "failed" or orphaned:
             started = time.time()
             set_job(job.job_id, {"status": "transcribing", "started": started})
             background.add_task(work, job.job_id, uploads[0]["Key"], job.languages, started)

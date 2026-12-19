@@ -231,6 +231,39 @@ def test_status_reports_a_job_that_vercel_stopped(monkeypatch):
     assert client.get(f"/jobs/{VALID_JOB}").json()["status"] == "writing"
 
 
+def test_a_job_left_writing_after_a_restart_can_start_again(monkeypatch):
+    started = []
+
+    class RestartS3:
+        class exceptions:
+            class ClientError(Exception):
+                pass
+
+            class NoSuchKey(Exception):
+                pass
+
+        def list_objects_v2(self, Bucket, Prefix):
+            return {"Contents": [{"Key": f"uploads/{VALID_JOB}/source.webm", "Size": 1000}]}
+
+        def head_object(self, Bucket, Key):
+            raise self.exceptions.ClientError()
+
+        def get_object(self, Bucket, Key):
+            return {"Body": io.BytesIO(json.dumps({"status": "writing", "started": 1}).encode())}
+
+        def put_object(self, **kwargs):
+            return {}
+
+    monkeypatch.setattr("backend.app.config.S3_BUCKET", "bucket")
+    monkeypatch.setattr("backend.app.s3", RestartS3())
+    monkeypatch.setattr("backend.app.work", lambda *args: started.append(args[0]))
+    jobs.pop(VALID_JOB, None)
+
+    response = client.post("/jobs", json={"job_id": VALID_JOB, "languages": ["hi-IN"]})
+    assert response.status_code == 200
+    assert started == [VALID_JOB]
+
+
 def test_status_keeps_a_long_job_running_off_vercel(monkeypatch):
     import time
 
