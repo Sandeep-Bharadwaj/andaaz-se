@@ -221,7 +221,7 @@ def upload_url(upload: NewUpload) -> dict:
     require_bucket()
     extension = Path(upload.filename).suffix.lower()
     if extension not in CONTENT_TYPES:
-        raise HTTPException(400, "Use an mp3, m4a, wav or mp4 file.")
+        raise HTTPException(400, "Use an mp3, m4a, wav, mp4 or webm file.")
     job_id = new_job_id()
     content_type = CONTENT_TYPES[extension]
     return {

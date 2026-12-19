@@ -14,7 +14,7 @@ Andaaz Se is for the person who has that recording, or who can stand in the kitc
 
 ## What it does
 
-You record the cook on a phone while they cook, with **Record while they cook**, or you add a recording you already have. The page accepts mp3, m4a, wav or mp4 files of up to 20 minutes and under 200 MB, plus the webm, m4a or ogg recording the browser makes. The live site on Vercel takes up to 8 minutes, because Vercel stops a request after 5 minutes and the whole job runs inside one. While recording, the page keeps the screen awake and shows a timer. You choose **Hindi, English or both**, or **Kannada**.
+You record the cook on a phone while they cook, with **Record while they cook**, or you add a recording you already have. The page accepts mp3, m4a, wav, mp4 or webm files of up to 20 minutes and under 200 MB, plus the webm, m4a or ogg recording the browser makes. The live site on Vercel takes up to 8 minutes, because Vercel stops a request after 5 minutes and the whole job runs inside one. While recording, the page keeps the screen awake and shows a timer. You choose **Hindi, English or both**, or **Kannada**.
 
 The app then:
 
@@ -50,7 +50,7 @@ These notes describe the saved files and that web job. They are not a tasting te
 
 The live site runs on Vercel. It reaches AWS as a dedicated IAM user whose access key is stored as an encrypted Vercel environment variable. The user's policy (`deploy/vercel-iam-policy.json`) allows only the demo bucket, Transcribe, the Bedrock models and Polly. The whole site shares a daily limit on AWS requests (`RATE_LIMIT_PER_DAY`), so a stranger can't run up the bill. A job that outlives Vercel's 5-minute limit is reported as failed with a message to try a shorter recording, instead of showing "writing" for ever.
 
-The browser talks to a FastAPI app (`uvicorn backend.app:app`). The page asks for a presigned S3 upload URL, puts the file in the bucket, then starts a job. The server reports progress as transcribing, writing, then clipping. When the job is done, the page loads the recipe and short-lived links to the voice clips.
+The browser talks to a FastAPI app (`uvicorn backend.app:app`). The page asks for a presigned S3 upload URL, puts the file in the bucket, then starts a job. The server reports progress as transcribing, writing, clipping, then looking. When the job is done, the page loads the recipe, short-lived links to the voice clips, and a frame from each video step that was looked at.
 
 The same pipeline can run from the command line with `python -m backend.pipeline`. `--from-transcript` rebuilds the recipe and clips from a saved transcript and does not call Transcribe.
 
@@ -60,7 +60,8 @@ The same pipeline can run from the command line with `python -m backend.pipeline
 | Amazon Transcribe | Batch transcription. Two or more language codes use mixed-language identification. A single code, such as `kn-IN`, starts a single-language job |
 | Timed segments | Words from Transcribe are grouped into short lines, split on sentence ends, long pauses, or length, so each line can fit a voice clip |
 | Strands Agents on Amazon Bedrock | Reads the timed transcript and returns a structured recipe. Pydantic checks the recipe. If a rule fails, the agent can correct itself, up to three attempts |
-| ffmpeg, via imageio-ffmpeg | Cuts a 2 to 8 second clip around each step |
+| ffmpeg, via imageio-ffmpeg | Cuts a 2 to 8 second clip around each step, and grabs video frames for the visual cues |
+| Amazon Bedrock vision | Looks at those frames and writes a visual cue for the step. The model is `VISION_MODEL_ID`, or Claude Haiku 5.5 when that is empty |
 | Amazon Transcribe streaming | Writes down a spoken chat question while it is asked. The server signs a 5-minute WebSocket link, and the browser sends 16 kHz audio in AWS's event-stream format. When streaming isn't available, the recorded question goes to the server and a short batch job reads it |
 | Strands Agents on Amazon Bedrock, for chat | Answers a question from the recipe and the timed transcript, in the question's language, with the last few turns as context. It never gives an exact amount the cook didn't say |
 | Amazon Polly | Speaks a chat answer in Indian English or Hindi. Kajal's generative voice is used first, then the neural voice if generative is unavailable |

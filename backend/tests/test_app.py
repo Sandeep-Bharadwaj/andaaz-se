@@ -60,7 +60,7 @@ def test_start_rejects_a_bad_job_request(body):
 def test_upload_url_rejects_a_file_that_is_not_a_recording():
     response = client.post("/upload-url", json={"filename": "notes.txt"})
     assert response.status_code == 400
-    assert response.json()["detail"] == "Use an mp3, m4a, wav or mp4 file."
+    assert response.json()["detail"] == "Use an mp3, m4a, wav, mp4 or webm file."
 
 
 def refuse_aws(*args, **kwargs):

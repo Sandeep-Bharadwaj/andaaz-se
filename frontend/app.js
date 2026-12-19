@@ -34,7 +34,7 @@ const TEXT = {
   },
 };
 
-const FORMATS = ["mp3", "m4a", "wav", "mp4"];
+const FORMATS = ["mp3", "m4a", "wav", "mp4", "webm"];
 let MAX_MINUTES = 8; // the live site's limit until the server's /limit says otherwise
 let requestsLeft = null; // today's AWS requests left for everyone, from /limit; null when unknown or unlimited
 const MAX_BYTES = 200 * 1024 * 1024;
@@ -339,11 +339,11 @@ async function route() {
 $("file").onchange = async () => {
   const recording = $("file").files[0];
   file = null;
-  $("chosen").textContent = recording?.name || "mp3, m4a, wav or mp4";
+  $("chosen").textContent = recording?.name || "mp3, m4a, wav, mp4 or webm";
   showProblem("");
   if (!recording) return;
   const format = recording.name.split(".").pop().toLowerCase();
-  if (!FORMATS.includes(format)) return showProblem(`That's a .${format} file. Use an mp3, m4a, wav or mp4.`);
+  if (!FORMATS.includes(format)) return showProblem(`That's a .${format} file. Use an mp3, m4a, wav, mp4 or webm.`);
   if (recording.size > MAX_BYTES) return showProblem("That recording is too large. Use a file under 200 MB.");
   const minutes = await minutesLong(recording);
   if (minutes > MAX_MINUTES) return showProblem(`That recording is over ${Math.floor(minutes)} minutes long. Trim it to ${MAX_MINUTES} minutes or less.`);

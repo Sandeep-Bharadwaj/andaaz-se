@@ -185,7 +185,7 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
 
     parser = argparse.ArgumentParser(description="Turn a cooking recording into a recipe with voice clips.")
-    parser.add_argument("recording", nargs="?", type=Path, help="mp3, m4a, wav or mp4 file")
+    parser.add_argument("recording", nargs="?", type=Path, help="mp3, m4a, wav, mp4 or webm file")
     parser.add_argument(
         "--languages",
         default=config.TRANSCRIBE_LANGUAGES,
