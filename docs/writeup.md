@@ -34,9 +34,13 @@ The command-line pipeline has written live jobs under `output/`. `samples/` and 
 
 `output/20261219-085112-52dffe` holds a Kannada transcript, a recipe titled "Dragon Fruit Halwa" with 8 steps, and 8 clips. The recipe language mix is `kn-IN`. Salt is marked vague, with the spoken words "ruchige takka uppu swalpa". The recipe lists 16.5 kg of pulp. Each step lasts between 2 and 8 seconds.
 
-`output/20261219-085112-bcae25` reuses the baby corn transcript from `20261219-084705-daa267`. The transcript file still carries that earlier job name. The new recipe has 26 steps, each between 2 and 8 seconds, and 26 clips. The page sample is a copy of this recipe and these clips.
+`output/20261219-085112-bcae25` reuses the baby corn transcript from `20261219-084705-daa267`. The transcript file still carries that earlier job name. The new recipe has 26 steps, each between 2 and 8 seconds, and 26 clips.
 
-These notes describe the saved files. They are not a tasting test, and they are not a recording of a live browser job.
+`output/20261219-094557-ee59d8` reuses that same baby corn transcript again. The recipe has 31 steps, each between 2 and 8 seconds, and 31 clips. Kashmiri chilli powder is listed with no amount. The page sample is a copy of this recipe and these clips.
+
+A later web job, `20261219-094844-a7aa3e`, uploaded the Kannada halwa recording through the same API the page uses. The finished page showed "Dragon Fruit Halwa", 10 steps, 10 clips, and salt marked vague as "ruchige takka uppu swalpa". That job lives in S3. It is not saved under `output/`.
+
+These notes describe the saved files and that web job. They are not a tasting test.
 
 ## How it's built
 
@@ -71,8 +75,6 @@ The Winter Hacks brief also names a harder cue: lining up what the cook says wit
 
 ## What I'd do next
 
-- Run the web page end to end on a live recording and keep that browser job. The saved `output/` folders come from the command line.
-- Keep every step inside the 2 to 8 second clip window, including on long spoken instructions.
 - Let someone record in the browser, instead of only uploading a file.
 - Add photos for visual cues the microphone cannot capture.
 - Support other spoken how-tos, not only recipes.

@@ -12,7 +12,7 @@ Built solo for [WeMakeDevs Winter Hacks](https://www.wemakedevs.org/aws/winter),
 
 - [x] **Milestone 1:** recording → S3 → Transcribe → timed segments, from the command line
 - [x] **Milestone 2:** segments → recipe JSON, plus a voice clip for each step
-- [ ] **Milestone 3:** upload, progress and recipe in the browser
+- [x] **Milestone 3:** upload, progress and recipe in the browser
 
 The command-line pipeline has saved live jobs under `output/`. Those folders, and the demo recordings in `samples/`, are gitignored, so a fresh clone will not contain them.
 
@@ -27,7 +27,7 @@ Saved jobs on this machine:
 
 The page sample in `frontend/sample/` is a copy of the recipe and clips from `output/20261219-094557-ee59d8`. The recipe body matches that job, and each `step-N.mp3` file is byte-for-byte the same as the clip in that folder.
 
-The web app is in this repository and starts with `uvicorn backend.app:app`. These saved folders come from the command-line pipeline, which writes under `output/`. The web app keeps finished recipes in S3. A live browser job is not saved under `output/`.
+The web app is in this repository and starts with `uvicorn backend.app:app`. These saved folders come from the command-line pipeline, which writes under `output/`. The web app keeps finished recipes in S3. One web job, `20261219-094844-a7aa3e`, uploaded the Kannada halwa recording through that API and finished as "Dragon Fruit Halwa" with 10 steps and 10 clips.
 
 ## How it works
 
