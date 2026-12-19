@@ -19,7 +19,7 @@ TRANSCRIPT = {
             {
                 "type": "pronunciation",
                 "start_time": "1.3",
-                "end_time": "2.0",
+                "end_time": "2.6",
                 "alternatives": [{"content": "daalo"}],
             },
             {"type": "punctuation", "alternatives": [{"content": "."}]},
@@ -42,7 +42,7 @@ RECIPE = WrittenRecipe(
             "heat": None,
             "vague_notes": [],
             "start_s": 0.5,
-            "end_s": 2.0,
+            "end_s": 2.6,
         }
     ],
     questions_for_cook=[],

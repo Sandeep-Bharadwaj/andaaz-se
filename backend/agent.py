@@ -28,11 +28,15 @@ Steps
   smell, sound or feel, how long it takes, what can go wrong.
 - Point each step at the moment the cook says it, so that playing it back makes sense on its own.
 - Keep each step between 2 and 8 seconds. Copy start_s and end_s from the transcript lines. If one action takes longer, pick the clearest 2 to 8 seconds of it.
+- The instruction, original_words, cue, heat, time, and that 2 to 8 second window must be the same moment. If the clip would not make the instruction make sense, split the step.
+- Keep a warning with the action it protects. If the cook later says not to stir for 40 to 50 seconds, write that before "fry until golden", even if she said golden first.
+- Put a cue or heat on a step only if that window contains it. Oil that is still heating is not oil that is hot.
 
 Amounts
 - Cooks often measure "andaaz se", by feel. Never turn that into an exact quantity.
 - Give an exact amount only when the cook said one.
 - When the amount is vague, keep the cook's words and give a sensible range marked as an estimate.
+- Words like jitna, thoda, thoda sa and thode se are vague. Do not add extra flour, water or salt the cook did not measure.
 - When the cook gave no amount at all, leave it empty.
 - Do not copy an amount from one ingredient onto another. If the cook said 1/2 tsp red chilli powder and later named Kashmiri chilli powder with no amount, leave the Kashmiri amount empty.
 - Ask the cook about every vague or missing amount that could spoil the dish.
@@ -90,6 +94,8 @@ class Step(BaseModel):
             raise ValueError("start_s must be before end_s")
         if self.end_s - self.start_s > 8:
             raise ValueError("each step must last at most 8 seconds so its voice clip can cover the whole step")
+        if self.end_s - self.start_s < 2:
+            raise ValueError("each step must last at least 2 seconds so its voice clip can cover the whole step")
         return self
 
 

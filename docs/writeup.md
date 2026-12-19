@@ -24,7 +24,7 @@ The app then:
 
 On the recipe page you can tap a step to hear the cook say it. You can switch between **Plain English** and **Cook's words**. Vague amounts stay in the cook's words, get a wavy mark, and may carry a highlighted estimate. Missing or unclear amounts become questions under **Things to ask the cook**. Cues the cook gave, such as look, heat or time, appear on the step when they were said. You can also ask a question about the recipe. The answer is shown as text and read aloud, and it stays inside what the cook said.
 
-Until a job finishes, the page shows the recipe and clips in `frontend/sample/`. That sample is the baby corn pipeline output from `output/20261219-094557-ee59d8`: the same 31-step recipe, and the same 31 clip files.
+Until a job finishes, the page shows the recipe and clips in `frontend/sample/`. That sample is the baby corn pipeline output from `output/20261219-095213-40b94f`: the same 39-step recipe, and the same 39 clip files.
 
 ## Saved runs
 
@@ -36,7 +36,9 @@ The command-line pipeline has written live jobs under `output/`. `samples/` and 
 
 `output/20261219-085112-bcae25` reuses the baby corn transcript from `20261219-084705-daa267`. The transcript file still carries that earlier job name. The new recipe has 26 steps, each between 2 and 8 seconds, and 26 clips.
 
-`output/20261219-094557-ee59d8` reuses that same baby corn transcript again. The recipe has 31 steps, each between 2 and 8 seconds, and 31 clips. Kashmiri chilli powder is listed with no amount. The page sample is a copy of this recipe and these clips.
+`output/20261219-094557-ee59d8` reuses that same baby corn transcript again. The recipe has 31 steps, each between 2 and 8 seconds, and 31 clips. Kashmiri chilli powder is listed with no amount.
+
+`output/20261219-095213-40b94f` reuses that transcript once more. The recipe has 39 steps, each between 2 and 8 seconds, and 39 clips. The don't-stir warning is written before the golden-brown step. The page sample is a copy of this recipe and these clips.
 
 A later web job, `20261219-094844-a7aa3e`, uploaded the Kannada halwa recording through the same API the page uses. The finished page showed "Dragon Fruit Halwa", 10 steps, 10 clips, and salt marked vague as "ruchige takka uppu swalpa". That job lives in S3. It is not saved under `output/`.
 

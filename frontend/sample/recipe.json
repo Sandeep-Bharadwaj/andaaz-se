@@ -12,19 +12,19 @@
         "vague": false
       },
       {
-        "name": "water, for boiling",
+        "name": "water, for boiling the baby corn (paani)",
         "spoken_quantity": null,
         "estimate": null,
         "vague": false
       },
       {
-        "name": "salt (namak), for the boiling water",
+        "name": "salt, for the boiling water (namak)",
         "spoken_quantity": null,
         "estimate": null,
         "vague": false
       },
       {
-        "name": "salt (namak), extra for the coating",
+        "name": "salt, extra, for the boiled baby corn (namak)",
         "spoken_quantity": "thoda sa",
         "estimate": "1/4 to 1/2 tsp (estimate)",
         "vague": true
@@ -42,61 +42,55 @@
         "vague": false
       },
       {
-        "name": "Kashmiri red chilli powder (Kashmiri lal mirch powder), for colour",
+        "name": "Kashmiri red chilli powder (Kashmiri lal mirch powder)",
         "spoken_quantity": null,
         "estimate": null,
         "vague": false
       },
       {
-        "name": "cornflour, for the coating",
+        "name": "cornflour (cornstarch), for the coating",
         "spoken_quantity": "teen tablespoon",
         "estimate": "3 tbsp",
         "vague": false
       },
       {
         "name": "all-purpose flour (maida), for the coating",
-        "spoken_quantity": "do tablespoon",
-        "estimate": "2 tbsp",
-        "vague": false
-      },
-      {
-        "name": "extra cornflour or maida, if the coating is thin",
-        "spoken_quantity": "thoda sa aur",
-        "estimate": "1 to 2 tsp (estimate)",
+        "spoken_quantity": "do tablespoon, phir thoda sa aur",
+        "estimate": "2 tbsp, plus a little more if the coating is thin (about 1 to 2 tsp, estimate)",
         "vague": true
       },
       {
-        "name": "oil, for deep frying",
+        "name": "oil, for deep frying (tel)",
         "spoken_quantity": null,
         "estimate": null,
         "vague": false
       },
       {
-        "name": "oil, for the sauce",
+        "name": "oil, for the sauce (tel)",
         "spoken_quantity": "ek tablespoon",
         "estimate": "1 tbsp",
         "vague": false
       },
       {
-        "name": "ginger (adrak), finely chopped",
+        "name": "ginger, finely chopped (adrak)",
         "spoken_quantity": "2 inch",
-        "estimate": "2 inch piece",
+        "estimate": "2-inch piece",
         "vague": false
       },
       {
-        "name": "garlic (lehsun) cloves, finely chopped",
-        "spoken_quantity": "10 se 12 kali",
+        "name": "garlic cloves, finely chopped (lehsun ki kali)",
+        "spoken_quantity": "10 se 12",
         "estimate": "10 to 12 cloves",
         "vague": false
       },
       {
-        "name": "capsicum, cut into large cubes",
+        "name": "capsicum, cut into cubes",
         "spoken_quantity": "half cup",
         "estimate": "1/2 cup",
         "vague": false
       },
       {
-        "name": "onion (pyaaz), cut into large cubes",
+        "name": "onion, cut into cubes (pyaaz)",
         "spoken_quantity": "half cup",
         "estimate": "1/2 cup",
         "vague": false
@@ -132,31 +126,31 @@
         "vague": false
       },
       {
-        "name": "cornflour, for the slurry",
+        "name": "cornflour (cornstarch), for the slurry",
         "spoken_quantity": "ek tablespoon",
         "estimate": "1 tbsp",
         "vague": false
       },
       {
-        "name": "water, for the slurry",
+        "name": "water, for the slurry (paani)",
         "spoken_quantity": "thode se paani",
         "estimate": "2 to 3 tbsp (estimate)",
         "vague": true
       },
       {
-        "name": "extra water, if the sauce is too thick",
+        "name": "water, extra, to loosen the sauce (paani)",
         "spoken_quantity": "ek tablespoon jitna",
-        "estimate": "about 1 tbsp",
+        "estimate": "about 1 tbsp (estimate)",
         "vague": true
       },
       {
-        "name": "coriander leaves (dhaniya), for garnish",
+        "name": "coriander leaves, for garnish (dhaniya)",
         "spoken_quantity": "thoda",
         "estimate": "1 to 2 tbsp chopped (estimate)",
         "vague": true
       },
       {
-        "name": "spring onion, for garnish (optional, instead of coriander)",
+        "name": "spring onion, for garnish (optional)",
         "spoken_quantity": null,
         "estimate": null,
         "vague": false
@@ -165,7 +159,7 @@
     "steps": [
       {
         "n": 1,
-        "instruction": "Cut the baby corn on the diagonal. You can also cut it into long slices.",
+        "instruction": "Cut the baby corn diagonally into pieces. You can cut them into long slices instead.",
         "original_words": "to ye jo babycorn hai na isko main diagonal cut kar le rahi hoon",
         "cue": null,
         "time_hint": null,
@@ -176,7 +170,7 @@
       },
       {
         "n": 2,
-        "instruction": "Put a pot of water on to boil.",
+        "instruction": "Put water in a pot to boil.",
         "original_words": "iske liye main ek bartan mein paani le li hoon",
         "cue": null,
         "time_hint": null,
@@ -187,7 +181,7 @@
       },
       {
         "n": 3,
-        "instruction": "When the water boils, add salt, then add all the cut baby corn.",
+        "instruction": "Once the water is boiling, add salt and then all the cut baby corn.",
         "original_words": "paani jab boil hone lagega na tab hum ismein namak add karenge aur phir saare kaate hue jo babycorn rakhe hue hain na vo",
         "cue": "the water is boiling",
         "time_hint": null,
@@ -198,9 +192,9 @@
       },
       {
         "n": 4,
-        "instruction": "Boil the baby corn until it is about 80% cooked. Frying will finish the rest.",
-        "original_words": "ye baby corn ko na hum 2.5 se 3 minute ke liye paani mein boil karenge. humein yah dhyaan rakhna hai ki humein ise 80% tak cook kar lena hai",
-        "cue": "the baby corn is about 80% cooked, not fully soft",
+        "instruction": "Boil the baby corn for 2.5 to 3 minutes. Cook it only about 80% of the way, because it finishes cooking when you fry it.",
+        "original_words": "ye baby corn ko na hum 2.5 se 3 minute ke liye paani mein boil karenge. humein yah dhyan rakhna hai ki humein ise 80% tak cook kar lena hai",
+        "cue": "it is about 80% cooked",
         "time_hint": "2.5 to 3 min",
         "heat": null,
         "vague_notes": [],
@@ -209,8 +203,8 @@
       },
       {
         "n": 5,
-        "instruction": "Drain the baby corn.",
-        "original_words": "ye 80% tak cook ho gaya hai. to ab main ise chhaan le rahi hoon",
+        "instruction": "Drain the boiled baby corn.",
+        "original_words": "ye 80% tak cook ho gaya hai. to ab main ise chaan le rahi hoon",
         "cue": null,
         "time_hint": null,
         "heat": null,
@@ -221,7 +215,7 @@
       {
         "n": 6,
         "instruction": "Move the drained baby corn into a mixing bowl.",
-        "original_words": "chhaanne ke baad hum ise ek bowl mein transfer kar denge",
+        "original_words": "chhanne ke baad hum ise ek bowl mein transfer kar denge",
         "cue": null,
         "time_hint": null,
         "heat": null,
@@ -231,13 +225,13 @@
       },
       {
         "n": 7,
-        "instruction": "While the corn is still a little moist, add a little more salt, because most of the salt from the boiling water drains away.",
-        "original_words": "to guys abhi ismein na halka moisture hai to isi stage pe hum ismein thoda sa namak aur add karenge kyonki pehle jo",
+        "instruction": "While the baby corn is still a little damp, add a little more salt. The salt in the boiling water went out with the water.",
+        "original_words": "to guys abhi ismein na halka moisture hai to isi stage pe hum ismein thoda sa namak aur add karenge kyunki pehle jo",
         "cue": null,
         "time_hint": null,
         "heat": null,
         "vague_notes": [
-          "Thoda sa namak here is probably 1/4 to 1/2 tsp for 200 g baby corn (estimate)."
+          "Thoda sa namak is probably 1/4 to 1/2 tsp for 200 g of baby corn (estimate)."
         ],
         "start_s": 90.7,
         "end_s": 97.6
@@ -245,7 +239,7 @@
       {
         "n": 8,
         "instruction": "Add 1/2 tsp black pepper powder and 1/2 tsp red chilli powder.",
-        "original_words": "namak add karne ke baad main yahan pe half tea spoon black pepper powder, half tea spoon laal mirch ka powder add kar rahi hoon",
+        "original_words": "namak add karne ke baad main yahan pe half tea spoon black pepper powder, half tea spoon lal mirch ka powder add kar rahi hoon",
         "cue": null,
         "time_hint": null,
         "heat": null,
@@ -256,7 +250,7 @@
       {
         "n": 9,
         "instruction": "Mix well.",
-        "original_words": "phir hum ise achhe se mix kar lenge",
+        "original_words": "phir hum ise achche se mix kar lenge",
         "cue": null,
         "time_hint": null,
         "heat": null,
@@ -266,8 +260,8 @@
       },
       {
         "n": 10,
-        "instruction": "Add Kashmiri red chilli powder for colour and mix well.",
-        "original_words": "main yahan pe Kashmiri laal mirch powder add kar rahi hoon taaki ismein ek achha colour aa jaaye",
+        "instruction": "Add Kashmiri red chilli powder for a good colour, and mix.",
+        "original_words": "main yahan pe Kashmiri lal mirch powder add kar rahi hoon taaki ismein ek achchha colour aa jaaye",
         "cue": null,
         "time_hint": null,
         "heat": null,
@@ -288,8 +282,8 @@
       },
       {
         "n": 12,
-        "instruction": "Mix well so the flour coats every piece of baby corn. Do not add any water.",
-        "original_words": "phir humein ise achhe se mix kar lena hai. jaise ki jo flour humne add kiya hai na iski ek achhi si coating aa jaaye baby corn ke upar",
+        "instruction": "Mix well so the flour coats every piece of baby corn.",
+        "original_words": "phir humein ise achche se mix kar lena hai. jaise ki jo flour humne add kiya hai na iski ek achchhi si coating aa jaaye baby corn ke upar",
         "cue": "every piece has a good coating of flour",
         "time_hint": null,
         "heat": null,
@@ -299,20 +293,31 @@
       },
       {
         "n": 13,
-        "instruction": "If the coating looks thin, add a little more cornflour or maida and mix again.",
-        "original_words": "agar aapko lag raha hai ki flour kam hai, achhe se coating nahin aa rahi hai, to aap thoda sa aur corn flour ya maida ismein add kar dein",
-        "cue": "all the baby corn is well coated",
+        "instruction": "If there isn't enough flour to coat the pieces well, add a little more cornflour or maida.",
+        "original_words": "agar aapko lag raha hai ki flour kam hai, achche se coating nahi aa rahi hai, to aap thoda sa aur corn flour ya maida ismein add kar dein",
+        "cue": null,
         "time_hint": null,
         "heat": null,
         "vague_notes": [
-          "Thoda sa aur cornflour or maida is probably 1 to 2 tsp at a time (estimate)."
+          "Thoda sa aur maida is probably 1 to 2 tsp, added a little at a time until the coating sticks (estimate)."
         ],
         "start_s": 137.5,
         "end_s": 145.1
       },
       {
         "n": 14,
-        "instruction": "Heat oil for deep frying in a kadhai (wok).",
+        "instruction": "Do not add any water to the coating.",
+        "original_words": "paani vagairah humein yahan pe kuchh bhi add nahi karna hai",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 152.4,
+        "end_s": 155.3
+      },
+      {
+        "n": 15,
+        "instruction": "Put oil in a kadhai (wok) to heat for deep frying.",
         "original_words": "to fry karne ke liye maine yahan pe kadhai mein already tel garam hone ke liye chadha diya tha",
         "cue": null,
         "time_hint": null,
@@ -322,8 +327,8 @@
         "end_s": 165.6
       },
       {
-        "n": 15,
-        "instruction": "When the oil is hot, drop the baby corn in one piece at a time.",
+        "n": 16,
+        "instruction": "Once the oil is hot, drop in the coated baby corn one piece at a time.",
         "original_words": "tel jab garam ho jaayega na, tab hum ek-ek karke saare babycorn ismein daal denge",
         "cue": null,
         "time_hint": null,
@@ -333,10 +338,10 @@
         "end_s": 170.4
       },
       {
-        "n": 16,
-        "instruction": "Fry only as many pieces as fit in the kadhai, on medium heat, until golden brown.",
+        "n": 17,
+        "instruction": "Fry in batches, only as many pieces as fit in the kadhai, on medium heat.",
         "original_words": "kadhai mein jitni jagah ho us hisaab se aap ismein babycorn daalein talne ke liye, phir hum ise na medium flame mein golden brown",
-        "cue": "the baby corn is golden brown",
+        "cue": null,
         "time_hint": null,
         "heat": "medium",
         "vague_notes": [],
@@ -344,30 +349,52 @@
         "end_s": 177.8
       },
       {
-        "n": 17,
-        "instruction": "Don't touch the baby corn for 40 to 50 seconds after it goes into the oil. Only then stir with a spoon, or the coating will come off and it won't be crispy.",
+        "n": 18,
+        "instruction": "After dropping the baby corn into the oil, don't touch it at all for 40 to 50 seconds.",
         "original_words": "tel mein babycorn daalne ke baad na 40 se 50 second ke liye ise bilkul bhi touch na karein",
         "cue": null,
-        "time_hint": "40 to 50 seconds before stirring",
+        "time_hint": "40 to 50 seconds",
         "heat": null,
         "vague_notes": [],
         "start_s": 180.8,
         "end_s": 186.5
       },
       {
-        "n": 18,
-        "instruction": "Lift the fried baby corn out of the oil, let the oil drain off, and put it in a dish.",
-        "original_words": "to ab baby corn ke upar ek achha golden brown colour aa gaya hai. to ab hum ise kisi bartan mein nikaal lenge, chhaan ke",
-        "cue": "a good golden brown colour",
+        "n": 19,
+        "instruction": "Only then stir it with a spoon. If you stir straight away, the coating comes off and it won't get crispy.",
+        "original_words": "uske baad ise chammach se chalayein. kyunki agar aap turant ise chammach se chalane lagenge na to iski jo coating hai vo nikal jaayegi",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 187.3,
+        "end_s": 194.9
+      },
+      {
+        "n": 20,
+        "instruction": "Fry until the baby corn turns golden brown.",
+        "original_words": "to ab baby corn ke upar ek achchha golden brown colour aa gaya hai",
+        "cue": "the baby corn is golden brown",
         "time_hint": null,
         "heat": null,
         "vague_notes": [],
         "start_s": 198.0,
+        "end_s": 201.6
+      },
+      {
+        "n": 21,
+        "instruction": "Lift the fried baby corn out of the oil, drain it, and set it aside in a dish.",
+        "original_words": "to ab hum ise kisi bartan mein nikaal lenge, chhaan ke",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 202.0,
         "end_s": 205.4
       },
       {
-        "n": 19,
-        "instruction": "For the sauce, heat 1 tbsp oil in a kadhai.",
+        "n": 22,
+        "instruction": "For the sauce, put 1 tbsp oil in a kadhai.",
         "original_words": "ab iski gravy banane ke liye maine yahan pe ek kadhai le liya hai. ismein main add kar rahi hoon ek tablespoon tel",
         "cue": null,
         "time_hint": null,
@@ -377,9 +404,9 @@
         "end_s": 227.1
       },
       {
-        "n": 20,
-        "instruction": "When the oil is hot, add the finely chopped ginger and garlic.",
-        "original_words": "tel jab garam ho jaayega tab hum ismein baareek kate hue adrak aur lehsun add karenge",
+        "n": 23,
+        "instruction": "Once the oil is hot, add the finely chopped ginger and garlic.",
+        "original_words": "tel jab garam ho jaayega tab hum ismein bareek kate hue adrak aur lehsun add karenge",
         "cue": null,
         "time_hint": null,
         "heat": null,
@@ -388,32 +415,32 @@
         "end_s": 232.5
       },
       {
-        "n": 21,
-        "instruction": "Lightly roast the ginger and garlic on high heat for 30 to 40 seconds so their flavour goes into the oil. Don't let them brown.",
-        "original_words": "ki flame jo hai humein high rakhni hai aur ye adrak aur lehsun ko 30 se 40 second ke liye hum halka roast kar lenge",
-        "cue": "smells fragrant but has not browned",
+        "n": 24,
+        "instruction": "Roast the ginger and garlic lightly on high heat for 30 to 40 seconds so their flavour goes into the oil. Do not let them brown.",
+        "original_words": "brown nahi karna hai bas high flame mein 30 se 40 second ke liye halka roast karna hai taaki inka jo flavour hai vo tel mein achche se mil jaaye",
+        "cue": null,
         "time_hint": "30 to 40 seconds",
         "heat": "high",
         "vague_notes": [],
-        "start_s": 239.3,
-        "end_s": 245.1
+        "start_s": 247.8,
+        "end_s": 254.4
       },
       {
-        "n": 22,
-        "instruction": "Add 1/2 cup capsicum and 1/2 cup onion, both cut into large cubes.",
-        "original_words": "iske baad main ismein add kar rahi hoon half cup capsicum aur half cup pyaaz",
+        "n": 25,
+        "instruction": "Add 1/2 cup cubed capsicum and 1/2 cup cubed onion.",
+        "original_words": "iske baad main ismein add kar rahi hoon half cup capsicum aur half cup pyaaz. to dono ko maine cubes mein cut kar liya tha bade bade",
         "cue": null,
         "time_hint": null,
         "heat": null,
         "vague_notes": [],
         "start_s": 255.3,
-        "end_s": 259.3
+        "end_s": 262.5
       },
       {
-        "n": 23,
-        "instruction": "Stir-fry the vegetables on high heat for 40 to 50 seconds. Don't let them go soft. They should stay crunchy.",
-        "original_words": "inko bhi na hum high flame mein 40 se 50 second ke liye bhoon lenge. to sabziyon ko humein galaana nahin hai. inmein crunch hona chahiye",
-        "cue": "the vegetables are lightly fried but still crunchy",
+        "n": 26,
+        "instruction": "Stir-fry the vegetables on high heat for 40 to 50 seconds. Don't let them go soft; they should stay crunchy.",
+        "original_words": "inko bhi na hum high flame mein 40 se 50 second ke liye bhoon lenge. to sabziyon ko humein galana nahi hai. inmein crunch hona chahiye",
+        "cue": null,
         "time_hint": "40 to 50 seconds",
         "heat": "high",
         "vague_notes": [],
@@ -421,9 +448,9 @@
         "end_s": 270.4
       },
       {
-        "n": 24,
-        "instruction": "In a bowl, mix 1/2 tsp vinegar, 1 tbsp chilli sauce, 1 1/2 tbsp soy sauce, 2 tbsp tomato sauce and 1/2 tsp black pepper powder. You can also add these straight to the kadhai.",
-        "original_words": "pehle hi saare sauce ko achhe se ek bowl mein mix kar liya tha, to main yahan pe half tea spoon vinegar, one tablespoon chilli",
+        "n": 27,
+        "instruction": "In a bowl, put 1/2 tsp vinegar and 1 tbsp chilli sauce for the sauce mix.",
+        "original_words": "pehle hi saare sauce ko achche se ek bowl mein mix kar liya tha, to main yahan pe half tea spoon vinegar, one tablespoon chilli sauce",
         "cue": null,
         "time_hint": null,
         "heat": null,
@@ -432,44 +459,99 @@
         "end_s": 285.3
       },
       {
-        "n": 25,
-        "instruction": "Pour all the sauce mix into the kadhai and stir it well into the vegetables.",
-        "original_words": "ab main ise kadhai mein daal de rahi hoon saara. phir hum ise achhe se mix kar lenge sabziyon ke saath",
+        "n": 28,
+        "instruction": "Add 1 1/2 tbsp soy sauce and 2 tbsp tomato sauce to the bowl.",
+        "original_words": "sauce, one and half tablespoon soya sauce aur two tablespoon tomato sauce le rahi hoon",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 285.3,
+        "end_s": 290.4
+      },
+      {
+        "n": 29,
+        "instruction": "Add 1/2 tsp black pepper powder to the sauce mix.",
+        "original_words": "saath hi mein half tea spoon main yahan pe black pepper powder le rahi hoon",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 291.8,
+        "end_s": 295.9
+      },
+      {
+        "n": 30,
+        "instruction": "Mix the sauces well. You can also add them straight to the kadhai instead of mixing them in a bowl first.",
+        "original_words": "ise humein achche se mix kar lena hai",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 296.3,
+        "end_s": 298.3
+      },
+      {
+        "n": 31,
+        "instruction": "Pour all the sauce mix into the kadhai.",
+        "original_words": "ab main ise kadhai mein daal de rahi hoon saara",
         "cue": null,
         "time_hint": null,
         "heat": null,
         "vague_notes": [],
         "start_s": 308.6,
+        "end_s": 310.7
+      },
+      {
+        "n": 32,
+        "instruction": "Mix the sauce well with the vegetables.",
+        "original_words": "phir hum ise achche se mix kar lenge sabziyon ke saath",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
+        "start_s": 311.4,
         "end_s": 314.1
       },
       {
-        "n": 26,
-        "instruction": "Add the cornflour slurry (1 tbsp cornflour stirred into a little water) and mix well with the vegetables.",
-        "original_words": "ab main ise ismein add kar de rahi hoon, sabziyon mein, phir humein ise bhi achhe se mix kar lena hai sabziyon ke saath",
+        "n": 33,
+        "instruction": "Make a slurry by stirring 1 tbsp cornflour into a little water.",
+        "original_words": "to ek tablespoon cornflour ko maine thode se paani mein ghol karke iski slurry bana li thi",
         "cue": null,
         "time_hint": null,
         "heat": null,
         "vague_notes": [
-          "Thode se paani for the slurry is probably 2 to 3 tbsp for 1 tbsp cornflour (estimate)."
+          "Thode se paani is probably 2 to 3 tbsp water for 1 tbsp cornflour (estimate)."
         ],
+        "start_s": 320.7,
+        "end_s": 325.6
+      },
+      {
+        "n": 34,
+        "instruction": "Add the cornflour slurry to the vegetables and mix well.",
+        "original_words": "ab main ise ismein add kar de rahi hoon, sabziyon mein, phir humein ise bhi achche se mix kar lena hai sabziyon ke saath",
+        "cue": null,
+        "time_hint": null,
+        "heat": null,
+        "vague_notes": [],
         "start_s": 326.0,
         "end_s": 332.0
       },
       {
-        "n": 27,
-        "instruction": "If the sauce is too thick, add about 1 tbsp water.",
+        "n": 35,
+        "instruction": "If the sauce looks too thick, add about 1 tbsp water.",
         "original_words": "to mujhe thoda gaadha lag raha tha isliye maine ismein ek tablespoon jitna paani aur add kiya hai",
         "cue": null,
         "time_hint": null,
         "heat": null,
         "vague_notes": [
-          "Ek tablespoon jitna paani means about 1 tbsp. Add only if the sauce looks too thick."
+          "Ek tablespoon jitna paani means roughly 1 tbsp water, added only if the sauce is too thick (estimate)."
         ],
         "start_s": 332.9,
         "end_s": 337.6
       },
       {
-        "n": 28,
+        "n": 36,
         "instruction": "Add all the fried baby corn to the sauce.",
         "original_words": "ab hum ismein jo fry kiye hue baby corn the vo saare add kar denge",
         "cue": null,
@@ -480,10 +562,10 @@
         "end_s": 351.1
       },
       {
-        "n": 29,
-        "instruction": "Toss on high heat just until the sauce coats the baby corn.",
-        "original_words": "aur phir hum bas high flame mein ise sauce ke saath achhe se mix kar lenge taaki sauce ki jo coating hai vo iske upar aa jaaye",
-        "cue": "the baby corn is coated in sauce",
+        "n": 37,
+        "instruction": "Toss on high heat until the sauce coats the baby corn.",
+        "original_words": "aur phir hum bas high flame mein ise sauce ke saath achche se mix kar lenge taaki sauce ki jo coating hai vo iske upar aa jaaye",
+        "cue": "the baby corn is coated with sauce",
         "time_hint": null,
         "heat": "high",
         "vague_notes": [],
@@ -491,9 +573,9 @@
         "end_s": 359.0
       },
       {
-        "n": 30,
-        "instruction": "Turn off the heat straight away. Don't overcook it, or the baby corn will lose its crunch.",
-        "original_words": "aur phir gas ke flame off kar denge. humein ise yahan pe zyaada cook nahin karna hai varna iska jo crunch hai vo chala jaayega",
+        "n": 38,
+        "instruction": "Turn off the heat. Don't cook it any longer, or the baby corn loses its crunch.",
+        "original_words": "aur phir gas ke flame off kar denge. humein ise yahan pe zyada cook nahi karna hai varna iska jo crunch hai vo chala jaayega",
         "cue": null,
         "time_hint": null,
         "heat": null,
@@ -502,26 +584,29 @@
         "end_s": 365.7
       },
       {
-        "n": 31,
-        "instruction": "Garnish with a little coriander, or spring onion if you have some.",
-        "original_words": "to doston mere paas spring onion nahin the isliye main ise thoda dhaniya se garnish kar rahi hoon",
+        "n": 39,
+        "instruction": "Garnish with a little coriander, or with spring onion if you have it.",
+        "original_words": "to doston mere paas spring onion nahi the isliye main ise thoda dhaniya se garnish kar rahi hoon",
         "cue": null,
         "time_hint": null,
         "heat": null,
         "vague_notes": [
-          "Thoda dhaniya is probably 1 to 2 tbsp chopped (estimate)."
+          "Thoda dhaniya is probably 1 to 2 tbsp chopped coriander leaves (estimate)."
         ],
         "start_s": 385.7,
         "end_s": 390.8
       }
     ],
     "questions_for_cook": [
-      "How much salt do you add to the boiling water for 200 g baby corn?",
-      "How much extra salt (thoda sa) do you add to the boiled baby corn?",
-      "How much Kashmiri red chilli powder do you use?",
-      "About how much oil do you use for deep frying, and how do you know it is hot enough?",
-      "Exactly how much water goes into the slurry with 1 tbsp cornflour?",
-      "Do you keep the heat high when you add the sauce and the cornflour slurry? How long do you cook it until it thickens?",
+      "How much salt do you add to the boiling water for 200 g of baby corn?",
+      "How much is 'thoda sa namak' for the boiled baby corn: about 1/4 tsp or 1/2 tsp?",
+      "How much Kashmiri red chilli powder did you add?",
+      "How much extra maida did you add when the coating looked thin?",
+      "How much water do you use to boil the baby corn?",
+      "How much oil do you use for deep frying, and how can we tell it is hot enough before adding the baby corn?",
+      "About how long does each batch take to fry until golden brown?",
+      "How much water did you mix with the 1 tbsp cornflour for the slurry?",
+      "Should the sauce simmer for a while after adding the slurry, and how thick should it be before the baby corn goes in?",
       "How many people does this serve?"
     ],
     "language_mix": {
@@ -559,6 +644,14 @@
     "28": "sample/step-28.mp3",
     "29": "sample/step-29.mp3",
     "30": "sample/step-30.mp3",
-    "31": "sample/step-31.mp3"
+    "31": "sample/step-31.mp3",
+    "32": "sample/step-32.mp3",
+    "33": "sample/step-33.mp3",
+    "34": "sample/step-34.mp3",
+    "35": "sample/step-35.mp3",
+    "36": "sample/step-36.mp3",
+    "37": "sample/step-37.mp3",
+    "38": "sample/step-38.mp3",
+    "39": "sample/step-39.mp3"
   }
 }

@@ -24,8 +24,9 @@ Saved jobs on this machine:
 | `output/20261219-085112-52dffe` | Dragon fruit halwa recording, Kannada. `recipe.json` is titled "Dragon Fruit Halwa" and has 8 steps, with a clip for each step. Each step lasts between 2 and 8 seconds. |
 | `output/20261219-085112-bcae25` | Baby corn again. `transcript.json` is the same file as in `20261219-084705-daa267`, including that earlier job name. `recipe.json` has 26 steps, each between 2 and 8 seconds, with a clip for each step. |
 | `output/20261219-094557-ee59d8` | Baby corn again, from the same saved transcript. `recipe.json` has 31 steps, each between 2 and 8 seconds, with a clip for each step. Kashmiri chilli powder is listed with no amount, because the cook did not give one. |
+| `output/20261219-095213-40b94f` | Baby corn again, from the same saved transcript. `recipe.json` has 39 steps, each between 2 and 8 seconds, with a clip for each step. The don't-stir warning comes before the golden-brown step. |
 
-The page sample in `frontend/sample/` is a copy of the recipe and clips from `output/20261219-094557-ee59d8`. The recipe body matches that job, and each `step-N.mp3` file is byte-for-byte the same as the clip in that folder.
+The page sample in `frontend/sample/` is a copy of the recipe and clips from `output/20261219-095213-40b94f`. The recipe body matches that job, and each `step-N.mp3` file is byte-for-byte the same as the clip in that folder.
 
 The web app is in this repository and starts with `uvicorn backend.app:app`. These saved folders come from the command-line pipeline, which writes under `output/`. The web app keeps finished recipes in S3. One web job, `20261219-094844-a7aa3e`, uploaded the Kannada halwa recording through that API and finished as "Dragon Fruit Halwa" with 10 steps and 10 clips.
 

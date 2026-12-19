@@ -2,14 +2,14 @@
 
 ## Recordings
 
-The full recordings are not in this repository. Local copies, when present, live under `samples/` and are gitignored. Thirty-one voice clips, one per step of the baby corn sample recipe, are in `frontend/sample/`. Those clip files match the clips saved in `output/20261219-094557-ee59d8`.
+The full recordings are not in this repository. Local copies, when present, live under `samples/` and are gitignored. Thirty-nine voice clips, one per step of the baby corn sample recipe, are in `frontend/sample/`. Those clip files match the clips saved in `output/20261219-095213-40b94f`.
 
 | Clip | By | Licence | Changes |
 |---|---|---|---|
 | [Restaurant Style Crispy Baby Corn Manchurian Recipe](https://www.youtube.com/watch?v=ujwRuTAPmr4) ([Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:Restaurant_Style_Crispy_Baby_Corn_Manchurian_Recipe_-_Indo_Chinese_Starter_-_Crispy_Chilli_Baby_Corn.webm)) | [Kitchen ke kisse by Diksha](https://www.youtube.com/@KitchenkekissebyDiksha) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Audio extracted. Local files: `samples/baby-corn-manchurian/source.webm` and `samples/baby-corn-manchurian/clip.m4a`. Short step clips from a pipeline run are in `frontend/sample/`. |
 | [Delicious Dragon Fruit Halwa Making](https://www.youtube.com/watch?v=2scmyPUvymA) ([Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:Delicious_Dragon_Fruit_Halwa_Making_-_Halwa_recipe.webm)) | [Bhat 'n' Bhat](https://www.youtube.com/@BhatnBhat) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Audio extracted. Local files: `samples/dragon-fruit-halwa/source.webm`, `samples/dragon-fruit-halwa/clip.m4a` and `samples/dragon-fruit-halwa/subtitles.en.srt`. |
 
-The sample recipe in `frontend/sample/recipe.json` is pipeline output from the baby corn recording. Its recipe body matches `output/20261219-094557-ee59d8/recipe.json`. The dragon fruit halwa recording remains a Kannada test clip. A pipeline recipe from that recording is saved locally in `output/20261219-085112-52dffe`.
+The sample recipe in `frontend/sample/recipe.json` is pipeline output from the baby corn recording. Its recipe body matches `output/20261219-095213-40b94f/recipe.json`. The dragon fruit halwa recording remains a Kannada test clip. A pipeline recipe from that recording is saved locally in `output/20261219-085112-52dffe`.
 
 Live pipeline output from these recordings is saved locally under `output/` and is gitignored. That output includes transcripts, recipes and step clips cut from the same CC BY 3.0 audio.
 

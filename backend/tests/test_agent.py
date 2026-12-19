@@ -77,6 +77,7 @@ def test_agent_reads_the_timed_transcript():
         ({"steps": [step(1, 12.4, 18.9), step(3, 20.1, 24.0)]}, "numbered 1, 2, 3"),
         ({"steps": [step(1, 24.0, 20.1)]}, "start_s must be before end_s"),
         ({"steps": [step(1, 12.4, 24.0)]}, "at most 8 seconds"),
+        ({"steps": [step(1, 12.4, 13.0)]}, "at least 2 seconds"),
         ({"steps": [step(1, 13.0, 18.9)]}, "from the transcript lines"),
         (
             {"ingredients": [{"name": "ghee", "spoken_quantity": None, "estimate": "2 tbsp", "vague": False}]},
