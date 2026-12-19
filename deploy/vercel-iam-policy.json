@@ -4,7 +4,10 @@
     {
       "Sid": "BucketList",
       "Effect": "Allow",
-      "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
       "Resource": "arn:aws:s3:::andaaz-se-demo-7f3c9a"
     },
     {
@@ -24,6 +27,8 @@
       "Action": [
         "transcribe:StartTranscriptionJob",
         "transcribe:GetTranscriptionJob",
+        "transcribe:StartStreamTranscriptionWebSocket",
+        "transcribe:StartStreamTranscription",
         "polly:SynthesizeSpeech",
         "bedrock:InvokeModel",
         "bedrock:InvokeModelWithResponseStream",

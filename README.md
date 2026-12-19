@@ -17,7 +17,8 @@ Built solo for [WeMakeDevs Winter Hacks](https://www.wemakedevs.org/aws/winter),
 - [x] **Milestone 1:** recording → S3 → Transcribe → timed segments, from the command line
 - [x] **Milestone 2:** segments → recipe JSON, plus a voice clip for each step
 - [x] **Milestone 3:** upload, progress and recipe in the browser
-- [x] **Milestone 4:** record in the browser, send the cook's questions on WhatsApp, and run live on Vercel, which reaches AWS through an IAM role (`deploy/vercel-iam-policy.json`)
+- [x] **Milestone 4:** record in the browser, send the cook's questions on WhatsApp, and run live on Vercel, which reaches AWS as its own IAM user, limited to `deploy/vercel-iam-policy.json`
+- [x] **Milestone 5:** talk to the recipe: ask by voice or text, in Hindi, English or Kannada, and hear the answer
 
 The command-line pipeline has saved live jobs under `output/`. Those folders, and the demo recordings in `samples/`, are gitignored, so a fresh clone will not contain them.
 
@@ -75,7 +76,7 @@ Start the web app from the repository root, then open http://localhost:8000.
 uvicorn backend.app:app
 ```
 
-On the page, choose the language the cook is speaking, and whether English is mixed in. Then choose an mp3, m4a, wav or mp4 recording of up to 20 minutes and under 200 MB, and press **Make the recipe**. Or press **Record while they cook**, keep the phone near the stove, and press **Stop and make the recipe** when they finish. The browser records webm (Chrome, Edge, Android), m4a (Safari, iPhone) or ogg (Firefox), and Amazon Transcribe reads all three. The live site on Vercel takes recordings of up to 8 minutes, because Vercel stops a request after 5 minutes and the whole job runs inside one. Until a job finishes, the page shows the baby corn recipe and voice clips in `frontend/sample/`. After a recipe is on the page, use **Ask about this recipe**. The answer appears as text. Press **Hear the answer** to hear it in Amazon Polly's Kajal voice, or **Hear the cook say it** when the answer is about one step. Sample questions use the timed transcript in `backend/sample_transcript.txt`.
+On the page, choose the language the cook is speaking, and whether English is mixed in. Then choose an mp3, m4a, wav or mp4 recording of up to 20 minutes and under 200 MB, and press **Make the recipe**. Or press **Record while they cook**, keep the phone near the stove, and press **Stop and make the recipe** when they finish. The browser records webm (Chrome, Edge, Android), m4a (Safari, iPhone) or ogg (Firefox), and Amazon Transcribe reads all three. The live site on Vercel takes recordings of up to 8 minutes, because Vercel stops a request after 5 minutes and the whole job runs inside one. Until a job finishes, the page shows the baby corn recipe and voice clips in `frontend/sample/`. After a recipe is on the page, open **Chat** and use **Talk to the recipe**. Type a question, tap a suggestion, or tap the mic and ask out loud. While you speak, the browser streams the audio to Amazon Transcribe and shows your words as they are heard. It sends the question after a short pause. If streaming isn't available, the browser sends the recorded question and the server writes it down with a short Transcribe job instead. Answers come only from the recipe and what the cook said. With **Speak answers** on, Amazon Polly's Kajal voice reads each answer in English or Hindi. Kannada answers are read by the phone's own voice, because Polly has no Kannada voice. **Hands-free** listens again after each answer, so the cook's family can keep their hands in the dough. **Hear the cook say step N** plays the cook's own clip for the step an answer is about. Earlier questions in the chat are sent along, so a follow-up such as "and how long?" makes sense. Sample questions use the timed transcript in `backend/sample_transcript.txt`.
 
 You can also run the same pipeline from the command line:
 
@@ -99,9 +100,9 @@ Run the tests with `pytest`. They don't need AWS.
 | Service | What it does here |
 |---|---|
 | Amazon S3 | Stores recordings, transcripts, voice clips and recipes |
-| Amazon Transcribe | Turns Hindi, English, mixed Hindi-English, or Kannada speech into text with a time for every word |
+| Amazon Transcribe | Turns Hindi, English, mixed Hindi-English, or Kannada speech into text with a time for every word. Streaming writes down spoken chat questions live |
 | Amazon Bedrock | Runs the model that the recipe agent calls |
-| Amazon Polly | Speaks recipe answers in Indian English with the Kajal generative voice |
+| Amazon Polly | Speaks chat answers in Indian English or Hindi with the Kajal generative voice |
 | Strands Agents | AWS open-source agent framework that writes the recipe |
 
 ## Credits
