@@ -81,7 +81,7 @@ Three things are easy to get wrong.
 
 **Hindi, English and Kannada.** Kitchen talk is often mixed. The default Transcribe job listens for Indian English and Hindi together. Kannada needs its own job. The saved baby corn transcript still labels the speech as Hindi. The transcript can also mishear dish names, so the agent gets a short kitchen glossary and is told to ask the cook when it still cannot tell.
 
-The Winter Hacks brief also names a harder cue: lining up what the cook says with what they do, including gestures the microphone cannot capture. This version works from speech and timing only. It does not use video or photos.
+The Winter Hacks brief also names a harder cue: lining up what the cook says with what they do, including gestures the microphone cannot capture. For a video upload, this version grabs frames from steps across the recording and asks a Bedrock vision model for a visual cue. It does not read gestures, and an audio-only recording works from speech and timing alone.
 
 ## What I'd do next
 

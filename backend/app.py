@@ -196,11 +196,12 @@ class ChatTurn(BaseModel):
     language: Literal["auto", "kn-IN"] = "auto"
     history: list[Turn] = Field(default_factory=list, max_length=6)
     speak: bool = True
+    cook_question: int | None = Field(default=None, ge=1, le=30)
 
     @model_validator(mode="after")
     def has_a_question(self):
         self.question = (self.question or "").strip() or None
-        if not self.question and not self.audio:
+        if not self.question and not self.audio and not self.cook_question:
             raise ValueError("Ask a question.")
         return self
 
@@ -402,9 +403,22 @@ def ask_sample(question: Question) -> dict:
     return answer.model_dump()
 
 
+def cook_question_text(recipe: dict, number: int) -> str:
+    """Return one question for the cook. The number is 1 for the first question."""
+    questions = recipe.get("questions_for_cook") or []
+    if number > len(questions):
+        raise HTTPException(422, "That cook question is not on this recipe.")
+    text = str(questions[number - 1]).strip()
+    if not text:
+        raise HTTPException(422, "That cook question is not on this recipe.")
+    return text[:400]
+
+
 def chat_turn(turn: ChatTurn, recipe: dict, transcript: str) -> dict:
     """Write down a spoken question if there is one, answer it, and speak the answer when asked to."""
     question, heard = turn.question, None
+    if turn.cook_question:
+        question = cook_question_text(recipe, turn.cook_question)
     if turn.audio:
         try:
             audio = base64.b64decode(turn.audio, validate=True)

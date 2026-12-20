@@ -64,7 +64,7 @@ cp .env.example .env          # then set S3_BUCKET in .env
 
 If you use a named AWS profile, set `AWS_PROFILE` in `.env`. `.env.example` shows `AWS_PROFILE=andaaz-se-business` as an example. Use the profile name from your own AWS config.
 
-The AWS identity you sign in with needs to list, read and write that bucket, run Transcribe jobs, call the Bedrock model named in `MODEL_ID`, and synthesize speech with Amazon Polly. If `MODEL_ID` is empty, the app uses `global.anthropic.claude-opus-5-5`. The page uploads the recording straight to S3 and later plays clips from S3, so the bucket needs CORS that allows `PUT` and `GET` from the page origin, for example `http://localhost:8000` or the Vercel site URL.
+The AWS identity you sign in with needs to list, read and write that bucket, run Transcribe jobs, call the Bedrock model named in `MODEL_ID`, and synthesize speech with Amazon Polly. If `MODEL_ID` is empty, the app uses `global.anthropic.claude-haiku-5-5`. The page uploads the recording straight to S3 and later plays clips from S3, so the bucket needs CORS that allows `PUT` and `GET` from the page origin, for example `http://localhost:8000` or the Vercel site URL.
 
 The site allows 10 AWS requests per day for everyone together. That count covers starting a recipe, asking a question, and hearing an answer. Checking job progress does not count.
 

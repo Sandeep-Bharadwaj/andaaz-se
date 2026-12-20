@@ -2,6 +2,7 @@
 
 import base64
 import io
+import json
 import wave
 from urllib.parse import parse_qs, urlparse
 
@@ -10,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from backend import ratelimit
 from backend.agent import Answer, answer_question
-from backend.app import app
+from backend.app import SAMPLE_RECIPE, app
 from backend.listen import QuestionAudioProblem, check_question_audio, streaming_url
 from backend.speak import voice_language
 from backend.tests.test_agent import ScriptedModel
@@ -49,6 +50,20 @@ def answers(monkeypatch):
     monkeypatch.setattr("backend.app.synthesize", fake_speech)
     seen["spoken"] = spoken
     return seen
+
+
+def test_one_cook_question_is_answered_and_the_others_are_left_alone(answers):
+    sample = json.loads(SAMPLE_RECIPE.read_text(encoding="utf-8"))
+    chosen = sample["recipe"]["questions_for_cook"][0]
+    body = client.post("/sample/chat", json={"cook_question": 1, "speak": False}).json()
+    assert body["question"] == chosen
+    assert answers["question"] == chosen
+    assert sample["recipe"]["questions_for_cook"][1] not in answers["question"]
+
+
+def test_a_cook_question_that_is_not_on_the_recipe_is_rejected(answers):
+    response = client.post("/sample/chat", json={"cook_question": 30, "speak": False})
+    assert response.status_code == 422
 
 
 def test_a_typed_question_gets_an_answer_and_its_voice(answers):

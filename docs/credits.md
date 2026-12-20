@@ -8,8 +8,13 @@ The full recordings are not in this repository. Local copies, when present, live
 |---|---|---|---|
 | [Restaurant Style Crispy Baby Corn Manchurian Recipe](https://www.youtube.com/watch?v=ujwRuTAPmr4) ([Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:Restaurant_Style_Crispy_Baby_Corn_Manchurian_Recipe_-_Indo_Chinese_Starter_-_Crispy_Chilli_Baby_Corn.webm)) | [Kitchen ke kisse by Diksha](https://www.youtube.com/@KitchenkekissebyDiksha) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Audio extracted. Local files: `samples/baby-corn-manchurian/source.webm` and `samples/baby-corn-manchurian/clip.m4a`. Short step clips from a pipeline run are in `frontend/sample/`. |
 | [Delicious Dragon Fruit Halwa Making](https://www.youtube.com/watch?v=2scmyPUvymA) ([Wikimedia Commons copy](https://commons.wikimedia.org/wiki/File:Delicious_Dragon_Fruit_Halwa_Making_-_Halwa_recipe.webm)) | [Bhat 'n' Bhat](https://www.youtube.com/@BhatnBhat) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Audio extracted. Local files: `samples/dragon-fruit-halwa/source.webm`, `samples/dragon-fruit-halwa/clip.m4a` and `samples/dragon-fruit-halwa/subtitles.en.srt`. |
+| [Bisi Bele Bath Recipe](https://www.youtube.com/watch?v=jD_pWKP6EhU) | [Bhat 'n' Bhat](https://www.youtube.com/@BhatnBhat) | Creative Commons Attribution | Website demo one, Kannada. Local file: `samples/demo-kn/bisi-bele.webm`. Finished job `20261219-205348-cea4b1`. |
+| [Gajar Ka Halwa Recipe](https://www.youtube.com/watch?v=1yFn_cyDDr0) | [Kitchen ke kisse by Diksha](https://www.youtube.com/@KitchenkekissebyDiksha) | Creative Commons Attribution | Website demo two, Hindi. Local file: `samples/demo-gajar-halwa/source.webm`. Finished job `20261219-201631-0ca7d6`. |
+| [Easy and Yummy Egg Macaroni Pasta Recipe](https://www.youtube.com/watch?v=Pe09rx3rih4) | Shiuly Gaikwad India | Creative Commons Attribution | Website demo three, English. Local file: `test-assets/Pe09rx3rih4 - Easy and Yummy Egg Macaroni Pasta Recipe.mp4`. Finished job `20261219-152029-d18d5c`. |
 
 The sample recipe in `frontend/sample/recipe.json` is pipeline output from the baby corn recording. Its recipe body matches `output/20261219-095213-40b94f/recipe.json`. The dragon fruit halwa recording remains a Kannada test clip. A pipeline recipe from that recording is saved locally in `output/20261219-085112-52dffe`.
+
+The website demos are the three finished jobs above: Kannada bisi bele bath, Hindi gajar ka halwa, and English egg pasta. They replace the long baby corn job `20261219-152203-8ad98c`.
 
 Live pipeline output from these recordings is saved locally under `output/` and is gitignored. That output includes transcripts, recipes and step clips cut from the same CC BY 3.0 audio.
 

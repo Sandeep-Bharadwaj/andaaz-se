@@ -1,8 +1,8 @@
 const RECIPES = {};
 const COPY = {
-  en: { ingredients: "Ingredients", method: "Method", ask: "Ask the cook", amountMissing: "amount not said", assumed: "assumed", ready: "Ready when", heat: "Heat", time: "Time" },
-  hi: { ingredients: "सामग्री", method: "विधि", ask: "रसोइये से पूछें", amountMissing: "मात्रा नहीं बताई", assumed: "माना गया", ready: "तैयार जब", heat: "आँच", time: "समय" },
-  kn: { ingredients: "ಪದಾರ್ಥಗಳು", method: "ವಿಧಾನ", ask: "ಅಡುಗೆಯವರನ್ನು ಕೇಳಿ", amountMissing: "ಪ್ರಮಾಣ ಹೇಳಿಲ್ಲ", assumed: "ಊಹಿಸಲಾಗಿದೆ", ready: "ಸಿದ್ಧ ಯಾವಾಗ", heat: "ಉರಿ", time: "ಸಮಯ" },
+  en: { ingredients: "Ingredients", quantity: "Quantity", method: "Method", ask: "Ask the cook", amountMissing: "amount not said", assumed: "assumed", ready: "Ready when", heat: "Heat", time: "Time" },
+  hi: { ingredients: "सामग्री", quantity: "मात्रा", method: "विधि", ask: "रसोइये से पूछें", amountMissing: "मात्रा नहीं बताई", assumed: "माना गया", ready: "तैयार जब", heat: "आँच", time: "समय" },
+  kn: { ingredients: "ಪದಾರ್ಥಗಳು", quantity: "ಪ್ರಮಾಣ", method: "ವಿಧಾನ", ask: "ಅಡುಗೆಯವರನ್ನು ಕೇಳಿ", amountMissing: "ಪ್ರಮಾಣ ಹೇಳಿಲ್ಲ", assumed: "ಊಹಿಸಲಾಗಿದೆ", ready: "ಸಿದ್ಧ ಯಾವಾಗ", heat: "ಉರಿ", time: "ಸಮಯ" },
 };
 
 const TEXT = {
@@ -40,24 +40,27 @@ let requestsLeft = null; // today's AWS requests left for everyone, from /limit;
 const MAX_BYTES = 200 * 1024 * 1024;
 const DEMOS = {
   1: {
-    jobId: "20261219-152203-8ad98c",
-    title: "Baby corn",
-    creator: "Kitchen ke kisse by Diksha",
-    youtube: "https://www.youtube.com/watch?v=ujwRuTAPmr4",
+    jobId: "20261219-205348-cea4b1",
+    title: "Bisi Bele Bath",
+    language: "Kannada",
+    creator: "Bhat 'n' Bhat",
+    youtube: "https://www.youtube.com/watch?v=jD_pWKP6EhU",
     license: "Creative Commons Attribution",
   },
   2: {
-    jobId: "20261219-094844-a7aa3e",
-    title: "Dragon fruit halwa",
-    creator: "Bhat 'n' Bhat",
-    youtube: "https://www.youtube.com/watch?v=2scmyPUvymA",
+    jobId: "20261219-201631-0ca7d6",
+    title: "Gajar ka Halwa",
+    language: "Hindi",
+    creator: "Kitchen ke kisse by Diksha",
+    youtube: "https://www.youtube.com/watch?v=1yFn_cyDDr0",
     license: "Creative Commons Attribution",
   },
   3: {
-    jobId: "",
-    title: "Gajar ka halwa",
-    creator: "Kitchen ke kisse by Diksha",
-    youtube: "https://www.youtube.com/watch?v=1yFn_cyDDr0",
+    jobId: "20261219-152029-d18d5c",
+    title: "Egg pasta",
+    language: "English",
+    creator: "Shiuly Gaikwad India",
+    youtube: "https://www.youtube.com/watch?v=Pe09rx3rih4",
     license: "Creative Commons Attribution",
   },
 };
@@ -309,11 +312,19 @@ function renderPaper(recipeId, recipe) {
     <h2>${esc(view.title)}</h2>
     <p class="facts">Spoken in ${spokenName(recipe)}. ${recipe.servings ? `${esc(recipe.servings)}. ` : ""}${recipe.steps.length} steps. ${recipe.ingredients.some(isAssumed) ? "Amounts the cook did not say are assumed." : "Vague amounts stay in the cook's words."}</p>
     <h3>${copy.ingredients}</h3>
-    <table class="ings">${view.ingredients.map((item) => `
+    <table class="ings">
+      <thead>
+        <tr>
+          <th>${esc(copy.ingredients)}</th>
+          <th>${esc(copy.quantity)}</th>
+        </tr>
+      </thead>
+      <tbody>${view.ingredients.map((item) => `
       <tr>
         <td><b>${esc(item.label)}</b>${item.spoken_quantity ? `<span class="guess">${esc(item.spoken_quantity)}</span>` : ""}</td>
         <td>${amountHtml(item)}</td>
-      </tr>`).join("")}</table>
+      </tr>`).join("")}</tbody>
+    </table>
     <h3>${copy.method}</h3>
     <div class="method">${view.steps.map((step) => `
       <article data-step="${step.n}">
@@ -386,7 +397,6 @@ function showHome() {
   $("home").hidden = false;
   $("recipe").hidden = true;
   showDemoCredit("");
-  maybeAutoListen();
 }
 
 function showRecipe(recipeId) {
@@ -722,14 +732,14 @@ $("demo-options").onclick = async (event) => {
   try {
     for (let left = 5; left >= 1; left--) {
       if (token !== demoWaitToken) return;
-      $("demo-wait").textContent = `Opening demo ${button.dataset.demo} in ${left}…`;
+      $("demo-wait").textContent = `Opening demo ${button.dataset.demo} · ${demo.language} in ${left}…`;
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
     if (token !== demoWaitToken) return;
     if (!demo.jobId) {
       throw new Error(`Demo ${button.dataset.demo} (${demo.title}) has no finished job yet.`);
     }
-    $("demo-wait").textContent = `Opening demo ${button.dataset.demo}…`;
+    $("demo-wait").textContent = `Opening demo ${button.dataset.demo} · ${demo.language}…`;
     delete RECIPES[demo.jobId];
     history.replaceState(null, "", `#job=${demo.jobId}`);
     await openJob(demo.jobId);
@@ -932,27 +942,6 @@ function closeVoiceMode(reason = "hangup") {
   }
 }
 
-function waitForOrbGesture() {
-  if (kitchen.waitingForGesture) return;
-  kitchen.waitingForGesture = true;
-  setOrbState("waiting", "Tap anywhere to start listening.");
-  const begin = (event) => {
-    if (event.target.closest?.("#file-field, #demo, #end-call, a[href], nav")) return;
-    kitchen.waitingForGesture = false;
-    document.removeEventListener("pointerdown", begin, true);
-    document.removeEventListener("keydown", begin, true);
-    startRecording();
-  };
-  document.addEventListener("pointerdown", begin, true);
-  document.addEventListener("keydown", begin, true);
-}
-
-function maybeAutoListen() {
-  if (!onLanding() || file || kitchen.unsent || kitchen.holdOff || kitchen.waitingForGesture) return;
-  if (voiceModeActive() || ($("progress") && !$("progress").hidden)) return;
-  startRecording({ auto: true });
-}
-
 async function keepScreenOn() {
   try {
     kitchen.wakeLock = await navigator.wakeLock?.request("screen");
@@ -970,8 +959,7 @@ function showRecorder(recording) {
   else if ($("record").dataset.state !== "processing") setOrbState("idle");
 }
 
-async function startRecording(options) {
-  const auto = options?.auto === true;
+async function startRecording() {
   if (kitchen.starting || isRecording()) return; // a second tap while the microphone opens
   if ($("record")?.dataset.state === "processing") return;
   showProblem("");
@@ -981,7 +969,6 @@ async function startRecording(options) {
   const generation = ++kitchen.generation;
   $("record").disabled = true;
   showEndCall(true);
-  if (auto) setOrbState("waiting", "Allow the microphone to start listening.");
   // Ask during the click, before the /limit wait, so the browser still treats this as a user gesture.
   const streamPromise = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true } });
   try {
@@ -1003,10 +990,6 @@ async function startRecording(options) {
     } catch {
       if (generation !== kitchen.generation) return;
       showEndCall(false);
-      if (auto && !navigator.userActivation?.hasBeenActive) {
-        waitForOrbGesture();
-        return;
-      }
       setOrbState("idle");
       return showProblem("The browser didn't let this page use the microphone. Allow the microphone for this site, or choose a recording instead.");
     }
@@ -1106,7 +1089,6 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("beforeunload", (event) => {
   if (isRecording() || kitchen.unsent) event.preventDefault(); // leaving would lose a recording that isn't saved anywhere yet
 });
-maybeAutoListen();
 
 // ---------- Talk to the recipe ----------
 // One chat per recipe. A turn is typed or spoken; the answer comes back with Amazon Polly's voice and plays at once.
@@ -1148,7 +1130,12 @@ function renderChat() {
     else if (turn.error) bot = `<li class="bot error">${esc(turn.error)}</li>`;
     else if (turn.answer) {
       const step = turn.step && entry?.recipe?.steps?.some((item) => item.n === turn.step) ? turn.step : null;
-      bot = `<li class="bot"><p>${esc(turn.answer)}</p><div class="msg-actions">
+      const cookQuestions = cookQuestionsFor(turn, entry?.recipe);
+      const cookChoices = cookQuestions.map((question, index) => {
+        const n = index + 1;
+        return `<li><button type="button" data-cook-question="${n}"><span>${n}</span> ${esc(question)}</button><small>Press ${n} to ask the cook</small></li>`;
+      }).join("");
+      bot = `<li class="bot"><p>${esc(turn.answer)}</p>${cookChoices ? `<ol class="cook-choices">${cookChoices}</ol>` : ""}<div class="msg-actions">
         <button class="text-btn" type="button" data-replay="${i}">Hear it again</button>
         ${step && (entry.recording || entry.clips?.[step]) ? `<button class="text-btn" type="button" data-hear-step="${step}">Hear the cook say step ${step}</button>` : ""}
       </div></li>`;
@@ -1186,7 +1173,29 @@ spokenVoice.onended = () => {
   if (spokenVoice.src.startsWith("data:audio/mpeg")) chatSpeechEnded();
 };
 
-async function sendChat({ question = "", audio = null }) {
+function cookQuestionsFor(turn, recipe) {
+  if (!turn?.answer || !/ask the cook/i.test(turn.answer)) return [];
+  return (recipe?.questions_for_cook || []).map((question) => String(question).trim()).filter(Boolean);
+}
+
+function latestCookQuestions() {
+  const entry = RECIPES[state.recipeId];
+  const turns = chats[state.recipeId] || [];
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const questions = cookQuestionsFor(turns[i], entry?.recipe);
+    if (questions.length) return questions;
+  }
+  return [];
+}
+
+function askCookQuestion(number) {
+  const questions = latestCookQuestions();
+  if (!questions[number - 1] || chatBusy || ear.finishing) return;
+  unlockAudio();
+  sendChat({ question: questions[number - 1], cookQuestion: number });
+}
+
+async function sendChat({ question = "", audio = null, cookQuestion = null }) {
   const entry = RECIPES[state.recipeId];
   const recipeId = state.recipeId;
   const turns = (chats[recipeId] ||= []);
@@ -1206,7 +1215,8 @@ async function sendChat({ question = "", audio = null }) {
   try {
     const history = turns.slice(0, -1).filter((item) => item.answer).slice(-HISTORY_TURNS).map((item) => ({ question: item.question.slice(0, 400), answer: item.answer.slice(0, 600) }));
     const body = { language: $("chat-lang").value, history, speak: $("speak-answers").checked };
-    if (audio) body.audio = audio;
+    if (cookQuestion) body.cook_question = cookQuestion;
+    else if (audio) body.audio = audio;
     else body.question = question;
     const result = await api(path, body);
     Object.assign(turn, { pending: null, question: result.question, answer: result.answer, step: result.step, audio: result.audio });
@@ -1241,7 +1251,19 @@ $("chat-log").onclick = (event) => {
   if (replay) return playAnswer((chats[state.recipeId] || [])[Number(replay.dataset.replay)]);
   const step = event.target.closest("[data-hear-step]");
   if (step) hearStep(Number(step.dataset.hearStep));
+  const cook = event.target.closest("[data-cook-question]");
+  if (cook) askCookQuestion(Number(cook.dataset.cookQuestion));
 };
+
+document.addEventListener("keydown", (event) => {
+  if (state.tab !== "ask" || $("recipe").hidden || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.closest?.("input, textarea, select")) return;
+  if (!/^[1-9]$/.test(event.key)) return;
+  const number = Number(event.key);
+  if (!latestCookQuestions()[number - 1]) return;
+  event.preventDefault();
+  askCookQuestion(number);
+});
 
 $("chat-suggest").onclick = (event) => {
   const chip = event.target.closest("[data-suggest]");

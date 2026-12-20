@@ -97,7 +97,7 @@ input[type=radio], input[type=checkbox] { width: 20px; height: 20px; margin: 0; 
 .text-btn:hover { box-shadow: inset 0 0 0 2px var(--ink); }
 #start, #demo, #ask-form .button { width: 100%; }
 .demo-block { display: grid; gap: 10px; }
-.demo-options { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.demo-options { display: grid; grid-template-columns: 1fr; gap: 8px; }
 .demo-options .text-btn { width: 100%; }
 .demo-credit { margin: 0 0 18px; color: var(--ink-soft); }
 .demo-credit a { font-weight: 700; }
@@ -153,9 +153,10 @@ input[type=radio], input[type=checkbox] { width: 20px; height: 20px; margin: 0; 
 .paper .facts { color: var(--ink-soft); margin-bottom: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .paper h3 { font-size: 24px; margin: 28px 0 8px; }
 .ings { width: 100%; border-collapse: collapse; }
-.ings td { padding: 10px 0; border-top: 1px solid var(--line); vertical-align: baseline; }
-.ings td:first-child { width: 64%; padding-right: 16px; }
-.ings td:last-child { width: 36%; text-align: right; }
+.ings th, .ings td { padding: 10px 0; border-top: 1px solid var(--line); vertical-align: baseline; }
+.ings th { padding-top: 0; border-top: 0; color: var(--ink-soft); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
+.ings th:first-child, .ings td:first-child { width: 64%; padding-right: 16px; text-align: left; }
+.ings th:last-child, .ings td:last-child { width: 36%; text-align: right; }
 .ings b { display: block; font-weight: 700; }
 .ings .guess { display: block; color: var(--gajar); font-family: var(--serif); font-style: italic; }
 .ings .est { font-weight: 700; background: var(--haldi); padding: 0 .3em; border-radius: 3px; }
@@ -172,12 +173,7 @@ input[type=radio], input[type=checkbox] { width: 20px; height: 20px; margin: 0; 
 .method article.playing .said,
 .step-list details.playing .step-text,
 .step-list details.playing .said {
-  background: var(--haldi);
-  color: var(--ink);
-  padding: 0 .18em;
-  border-radius: 3px;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  color: #c62828;
 }
 .thumb { display: block; width: min(100%, 280px); margin-top: 10px; border-radius: 8px; }
 .seen { margin-top: 8px; font-weight: 500; }
@@ -199,7 +195,6 @@ input[type=radio], input[type=checkbox] { width: 20px; height: 20px; margin: 0; 
 }
 .step-list .body { padding: 0 0 18px; }
 .step-list .said { color: var(--gajar); font-family: var(--serif); font-style: italic; font-size: clamp(18px, 1.8vw, 22px); }
-.step-list details.playing { background: #fff8e0; }
 .transcript-wrap { margin-top: 36px; max-width: 100%; }
 .transcript-wrap h2 { font-size: 24px; margin-bottom: 8px; }
 .input-transcript {
@@ -235,6 +230,11 @@ input[type=radio], input[type=checkbox] { width: 20px; height: 20px; margin: 0; 
 .chat-log .bot.error { color: var(--gajar); }
 .chat-log .bot.pending { color: var(--ink-soft); font-style: italic; }
 .chat-log .via { display: block; margin-top: 2px; font-size: 13px; opacity: 0.75; }
+.cook-choices { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.cook-choices li { max-width: none; padding: 0; background: none; box-shadow: none; }
+.cook-choices button { display: block; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 10px; background: var(--haldi-pale); color: var(--ink); font: 600 15px/1.35 var(--sans); text-align: left; cursor: pointer; }
+.cook-choices button span { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; }
+.cook-choices small { display: block; margin-top: 3px; color: var(--ink-soft); font-size: 13px; }
 .msg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .msg-actions button { min-height: 36px; padding: 4px 12px; font-size: 15px; }
 .chat-suggest { display: flex; flex-wrap: wrap; gap: 8px; }

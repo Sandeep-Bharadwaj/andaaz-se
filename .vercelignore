@@ -3,6 +3,7 @@ samples
 output
 .pytest_cache
 frontend/saved-terracotta
+test-assets
 backend/tests
 .env
 .env.local
